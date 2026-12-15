@@ -3,7 +3,7 @@
    to change the menu, prices, currency or how orders are placed.
    ========================================================== */
 window.STRATA_CONFIG = {
-  brand: "STAKT",
+  brand: "STAKT",          /* used in the order message and the © line */
   currencySymbol: "£",
 
   /* How the "Copy my order" button works:
@@ -35,21 +35,12 @@ window.STRATA_CONFIG = {
     "buyUrl": ""
   },
   {
-    "name": "Pistachio",
-    "tag": "The bestseller",
-    "price": 8.5,
-    "img": "images/pistachio.jpg",
-    "alt": "Pistachio tiramisu topped with chopped pistachios",
-    "text": "Pistachio mascarpone over espresso sponge, finished with crushed pistachios. Rich, nutty, and gone first most nights.",
-    "buyUrl": ""
-  },
-  {
-    "name": "Matcha",
-    "tag": "The calm one",
+    "name": "Matcha Blueberry",
+    "tag": "The new one",
     "price": 8.0,
     "img": "images/matcha.jpg",
-    "alt": "Matcha tiramisu dusted bright green",
-    "text": "Ceremonial grade matcha dusted thick over soft vanilla cream. Earthy, gentle, and dangerously easy to finish.",
+    "alt": "Matcha blueberry tiramisu dusted bright green",
+    "text": "Ceremonial grade matcha dusted thick over vanilla cream, with a ribbon of blueberry compote through the middle. Earthy, bright, and dangerously easy to finish.",
     "buyUrl": ""
   },
   {

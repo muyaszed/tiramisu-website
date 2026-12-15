@@ -1,6 +1,6 @@
 # STAKT · Tiramisu website
 
-Single-page website for STAKT, a tiramisu business (Classic, Pistachio, Matcha and Biscoff; halal and alcohol free).
+Single-page website for STAKT, a tiramisu business (Classic, Matcha Blueberry and Biscoff; halal and alcohol free).
 
 It is plain HTML, CSS and JavaScript with no framework and no platform-specific code, so it works on any host or ecommerce platform.
 
