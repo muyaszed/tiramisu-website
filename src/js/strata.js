@@ -169,11 +169,18 @@
      and grows to fill that space. Narrower screens keep it centred
      with the size set in the CSS. */
   var headParas=Array.prototype.slice.call(document.querySelectorAll(".j-sec .j-head"));
+  /* side layout: any screen 900px+ wide, and smaller landscape
+     screens or panes (wider than tall) from 600px, such as a
+     laptop with a zoomed or split browser window */
+  function sideLayout(){
+    var vw=document.documentElement.clientWidth,vh=window.innerHeight;
+    return vw>=900||(vw>=600&&vw>=vh*1.25);
+  }
   function placeSlice(){
     var vw=document.documentElement.clientWidth,vh=window.innerHeight,root=document.documentElement;
     sliceFixed.style.width="";sliceFixed.style.left="";
     root.style.removeProperty("--slice-x");
-    if(vw<900)return;
+    if(!sideLayout())return;
     var textRight=0;
     /* measure the words themselves, not their full-width boxes */
     var rng=document.createRange();
@@ -181,7 +188,7 @@
       rng.selectNodeContents(c);textRight=Math.max(textRight,rng.getBoundingClientRect().right)})});
     var pad=Math.max(24,Math.min(84,vw*0.06)),
         areaL=textRight+32,areaR=vw-pad,
-        w=Math.max(320,Math.min(780,areaR-areaL,vh*0.56*1.545));
+        w=Math.max(160,Math.min(780,areaR-areaL,vh*0.56*1.545));
     sliceFixed.style.width=w+"px";
     sliceFixed.style.left=((areaL+areaR)/2)+"px";
     root.style.setProperty("--slice-x",((areaL+areaR)/2)+"px");
@@ -205,7 +212,7 @@
     finalShift=(gapTop+gapBottom)/2-middle;
     finalShiftX=0;
     var vw=document.documentElement.clientWidth;
-    if(vw>=900){
+    if(sideLayout()){
       var headRight=0;
       var rng2=document.createRange();
       Array.prototype.forEach.call(finaleHead.children,function(c){
@@ -214,7 +221,7 @@
           areaL=headRight+32,areaR=vw-pad,
           areaT=finaleHead.offsetTop,areaB=gapBottom,
           cakeWidth=Math.max(1,sliceFixed.clientWidth);
-      finalScale=Math.min(1,Math.max(0.58,Math.min((areaR-areaL)/cakeWidth,(areaB-areaT)/cakeHeight)));
+      finalScale=Math.min(1,Math.max(0.4,Math.min((areaR-areaL)/cakeWidth,(areaB-areaT)/cakeHeight)));
       finalShiftX=(areaL+areaR)/2-(parseFloat(sliceFixed.style.left)||vw/2);
       finalShift=(areaT+areaB)/2-middle;
     }

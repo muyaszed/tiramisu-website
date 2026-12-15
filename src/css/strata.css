@@ -251,3 +251,11 @@
     .foot-bar{grid-template-columns:1fr;text-align:center;justify-items:center;margin-top:70px}
     footer .foot-meta{text-align:center}
   }
+
+  /* small landscape panes: keep the words in a narrower column so the
+     tiramisu has room on the right */
+  @media (min-width:600px) and (max-width:899px) and (min-aspect-ratio:5/4){
+    .j-head{max-width:46%}
+    .j-head p{max-width:none}
+    .j-head h2{font-size:clamp(36px,6.5vw,64px)}
+  }
