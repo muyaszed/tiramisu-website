@@ -144,13 +144,44 @@
     var n=el.getAttribute("data-pour");
     if(!n)return null;
     var g=document.getElementById("pour"+n);
-    return {g:g,stream:g.querySelector(".pour-stream"),top:document.querySelector("#pudClip"+n+" .pud-top"),
-      tex:g.querySelector(".pud-tex"),
+    return {g:g,stream:g.querySelector(".pour-stream"),hi:g.querySelector(".pour-hi"),
+      top:document.querySelector("#pudClip"+n+" .pud-top"),tex:g.querySelector(".pud-tex"),
+      coils:Array.prototype.slice.call(g.querySelectorAll(".pour-mound ellipse")),
       rims:Array.prototype.slice.call(g.querySelectorAll(".pud-rim")),
       x:parseFloat(g.getAttribute("data-x")),y:parseFloat(g.getAttribute("data-y")),
       y0:parseFloat(g.getAttribute("data-top")),h:parseFloat(g.getAttribute("data-h"))};
   });
   function plane(y){return "matrix(1,-"+K+",-1,-"+K+",255,"+y.toFixed(1)+")"}
+  /* a smooth closed curve through points (Q through the midpoints) */
+  function smoothClosed(P){
+    var n=P.length,d="";
+    for(var k=0;k<n;k++){
+      var a=P[k],b=P[(k+1)%n],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+      d+=(k?" Q":"M"+((P[n-1][0]+a[0])/2).toFixed(1)+","+((P[n-1][1]+a[1])/2).toFixed(1)+" Q")+
+        a[0].toFixed(1)+","+a[1].toFixed(1)+" "+mx.toFixed(1)+","+my.toFixed(1);
+    }
+    return d+"Z";
+  }
+  /* the spreading puddle: an uneven blob in the plane of the layer */
+  function blob(r,ph){
+    var P=[];
+    for(var k=0;k<36;k++){
+      var a=k/36*Math.PI*2;
+      var rr=r*(1+0.075*Math.sin(3*a+ph)+0.045*Math.sin(5*a+2.1*ph)+0.03*Math.sin(9*a+3.3*ph));
+      P.push([170+rr*Math.cos(a),85+rr*Math.sin(a)]);
+    }
+    return smoothClosed(P);
+  }
+  /* smooth open curve through points */
+  function smoothOpen(P,start){
+    var d=start?"M"+P[0][0].toFixed(1)+","+P[0][1].toFixed(1):" L"+P[0][0].toFixed(1)+","+P[0][1].toFixed(1);
+    for(var k=1;k<P.length-1;k++){
+      var a=P[k],b=P[k+1];
+      d+=" Q"+a[0].toFixed(1)+","+a[1].toFixed(1)+" "+((a[0]+b[0])/2).toFixed(1)+","+((a[1]+b[1])/2).toFixed(1);
+    }
+    var z=P[P.length-1];
+    return d+" L"+z[0].toFixed(1)+","+z[1].toFixed(1);
+  }
   function pourLayer(i,t,vh,upp){
     var el=layers[i],po=pours[i];
     el.removeAttribute("transform");
@@ -161,36 +192,55 @@
     /* the puddle spreads out from where the stream lands and rises */
     var grow=clamp01((t-0.14)/0.6),spread=easeOutCubic(grow);
     var depth=po.h*(0.3+0.7*smooth(grow));
-    var surf=po.y0+(po.h-depth);              /* height of the cream's top */
-    var r=(2+228*spread).toFixed(1);
-    po.top.setAttribute("r",r);po.tex.setAttribute("transform",plane(surf));
+    var surf=po.y0+(po.h-depth);
+    var d=blob(2+228*spread,i*1.7+t*2.4);
+    po.top.setAttribute("d",d);po.tex.setAttribute("transform",plane(surf));
     var n=po.rims.length;
     po.rims.forEach(function(c,k){
-      c.setAttribute("r",r);c.setAttribute("transform",plane(surf+depth*(k+1)/n));
+      c.setAttribute("d",d);c.setAttribute("transform",plane(surf+depth*(k+1)/n));
     });
-    /* once it has filled to the edges, it becomes the finished layer */
     var swap=smooth((t-0.72)/0.12);
-    /* the layer appears underneath, and the puddle on top fades off it */
     el.setAttribute("opacity",swap>0?"1":"0");
     po.tex.parentNode.setAttribute("opacity",(1-swap).toFixed(3));
-    /* the stream: its head falls with gravity, its tail lets go later */
+
+    /* the stream: a thick ribbon of cream. It sways and wobbles,
+       necks in a little as it speeds up, its head falls with
+       gravity, and later its top lets go and it thins off. */
     var sx=po.x,sy=po.y+(surf-po.y0);
-    var top=sy-1.05*vh*upp;
+    var top=sy-1.05*vh*upp,len=sy-top;
     var head=clamp01(t/0.16),tail=clamp01((t-0.62)/0.18);
-    var hy=top+(sy-top)*head*head,ty=top+(sy-top)*tail*tail;
-    if(tail>=1||hy-ty<2){po.stream.setAttribute("d","")}
+    var hy=top+len*head*head,ty=top+len*tail*tail;
+    var bottomX=sx,wb=0;
+    if(tail>=1||hy-ty<2){po.stream.setAttribute("d","");po.hi.setAttribute("d","")}
     else{
-      var Ls=[],Rs=[],m=32;
+      var Lp=[],Rp=[],Hp=[],m=40;
       for(var k=0;k<=m;k++){
-        var yy=ty+(hy-ty)*k/m,f=(yy-top)/(sy-top);
-        var w=(20-7*f)*(1-0.6*tail);
-        if(head<1)w*=Math.min(1,0.55+0.45*Math.sqrt((m-k)/m+0.02)*1.4);
-        var xx=sx+Math.sin(yy/26+t*22)*1.8*(1-f*0.7);
-        Ls.push((xx-w/2).toFixed(1)+","+yy.toFixed(1));
-        Rs.unshift((xx+w/2).toFixed(1)+","+yy.toFixed(1));
+        var yy=ty+(hy-ty)*k/m,f=(yy-top)/len;
+        var w=58*Math.pow(1+3*f,-0.42)*(1-0.45*tail);
+        if(tail>0)w*=0.25+0.75*smooth((yy-ty)/90);        /* thinning top end */
+        if(head<1&&hy-yy<16)w*=1+0.22*Math.sin((hy-yy)/16*Math.PI);  /* blob head */
+        var sway=(1.5+7*Math.pow(f,1.2))*(0.85*Math.sin(yy/150-t*14+i)+0.3*Math.sin(yy/71+t*9+i*2));
+        if(f>0.92)sway*=1-(f-0.92)/0.08*0.6;
+        var cx=sx+sway;
+        var l=w/2*(1+0.06*Math.sin(yy/19+t*30)+0.03*Math.sin(yy/7+t*47)),r=w/2*(1+0.06*Math.sin(yy/23-t*27+1)+0.03*Math.sin(yy/8.5-t*41));
+        Lp.push([cx-l,yy]);Rp.unshift([cx+r,yy]);
+        Hp.push([cx-l*0.45,yy]);
+        if(k===m){bottomX=cx;wb=w}
       }
-      po.stream.setAttribute("d","M"+Ls.join(" L")+" Q"+sx.toFixed(1)+","+(hy+5).toFixed(1)+" "+Rs.join(" L")+" Z");
+      var tipY=hy+(head<1?9:4);
+      po.stream.setAttribute("d",smoothOpen(Lp,true)+" Q"+bottomX.toFixed(1)+","+tipY.toFixed(1)+" "+Rp[0][0].toFixed(1)+","+Rp[0][1].toFixed(1)+smoothOpen(Rp,false).replace(/^ L[^ ]+/,"")+" Z");
+      var Hr=Hp.map(function(p,k){return [p[0]+Math.max(1.2,(Lp[k][0]-p[0])*-0.35),p[1]]}).reverse();
+      po.hi.setAttribute("d",smoothOpen(Hp.slice(2,m-3),true)+smoothOpen(Hr.slice(3,m-2),false)+" Z");
     }
+    /* where it lands it folds over itself in soft coils */
+    var mound=(head>=1&&tail<1)?Math.min(1,(t-0.16)/0.05)*(1-tail):0;
+    po.coils.forEach(function(c,k){
+      if(mound<=0.01){c.setAttribute("rx","0");c.setAttribute("ry","0");return}
+      var rx=wb*(1.25-k*0.24)*(1+0.08*Math.sin(t*44+k*1.9))*mound;
+      c.setAttribute("rx",rx.toFixed(1));c.setAttribute("ry",(rx*0.42).toFixed(1));
+      c.setAttribute("cx",(bottomX+Math.sin(t*31+k*2.3)*wb*0.18).toFixed(1));
+      c.setAttribute("cy",(sy+2-k*wb*0.2*mound).toFixed(1));
+    });
     /* as the stream eases off, the cream slumps over the sides */
     var k2=clamp01((t-0.74)/0.26);
     setSpill(i,t<0.74?0:t>=1?1:1-Math.exp(-9*k2)+0.35*Math.sin(Math.min(1,k2*1.6)*Math.PI)*Math.exp(-2.5*k2));
