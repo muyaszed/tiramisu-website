@@ -59,7 +59,6 @@
   .slice-fixed{position:fixed;z-index:999;left:50%;top:52%;width:min(600px,88vw,calc(50svh * 1.545));
     aspect-ratio:590/382;transform:translate(-50%,-50%);pointer-events:none;will-change:transform,opacity}
   .slice-svg{display:block;width:100%;height:100%;overflow:visible}
-  .slice-svg .s-layer.is-real>:not(.real){opacity:0}
   .slice-svg .s-layer,.slice-svg .tub,.slice-svg #cover,.slice-svg #label{will-change:transform,opacity}
   .slice-svg text{user-select:none}
 
