@@ -51,7 +51,9 @@
      ============================================================ */
   /* z-index above everything else on the page: top bar, section
      headings, pills, buttons and the menu all pass underneath it */
-  .slice-fixed{position:fixed;z-index:999;left:50%;top:52%;width:min(680px,100vw);
+  /* sized to the screen's width and height, so it never crowds the
+     words on short laptop screens or small phones */
+  .slice-fixed{position:fixed;z-index:999;left:50%;top:52%;width:min(600px,88vw,calc(50svh * 1.545));
     aspect-ratio:590/382;transform:translate(-50%,-50%);pointer-events:none;will-change:transform,opacity}
   .slice-svg{display:block;width:100%;height:100%;overflow:visible}
   .slice-svg .s-layer,.slice-svg .tub,.slice-svg #cover,.slice-svg #label{will-change:transform,opacity}
@@ -72,8 +74,8 @@
   .j-cap{font-weight:900;letter-spacing:.14em;font-size:12px;text-transform:uppercase;
     background:rgba(255,248,236,.88);color:var(--espresso);padding:7px 12px;border-radius:999px}
   .pill-row{display:flex;gap:8px;flex-wrap:wrap}
-  .pill{border:2px solid currentColor;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:900;
-    letter-spacing:.1em;text-transform:uppercase;background:rgba(255,248,236,.85);color:var(--espresso)}
+  .pill{border:1.5px solid rgba(43,22,12,.55);border-radius:999px;padding:7px 14px;font-size:11.5px;font-weight:800;
+    letter-spacing:.08em;text-transform:uppercase;background:rgba(255,248,236,.85);color:var(--espresso)}
   .pill b{color:var(--caramel)}
   .scroll-cue{font-size:11px;font-weight:900;letter-spacing:.3em;text-transform:uppercase;opacity:.65;
     animation:bob 1.8s ease-in-out infinite;white-space:nowrap}
@@ -94,6 +96,8 @@
 
   /* hero */
   .hero{align-items:center;text-align:center}
+  .hero-top{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:14px}
+  .hero-title{margin:0;font-size:clamp(40px,6.4vw,92px);line-height:.95;color:var(--espresso);text-wrap:balance}
   .hero-kicker{position:relative;z-index:1;font-weight:900;letter-spacing:.24em;font-size:12px;
     text-transform:uppercase;color:var(--cocoa);line-height:1.7}
   .badge-rot{position:absolute;z-index:2;width:118px;height:118px;right:clamp(10px,8vw,140px);top:19%;
@@ -105,11 +109,12 @@
   .hero .pill-row{justify-content:center}
   @media(max-width:640px){
     .hero-kicker{letter-spacing:.16em;font-size:11px}
-    .badge-rot{width:84px;height:84px;top:150px;right:10px}
+    .badge-rot{display:none}
+    .hero-title{font-size:clamp(36px,11vw,48px)}
     .pill{font-size:11px;padding:6px 11px;letter-spacing:.06em}
     .j-cap{font-size:11px;letter-spacing:.08em;border-radius:14px;line-height:1.4}
     .j-sec{padding-top:92px;padding-bottom:24px}
-    .slice-fixed{width:100vw;top:54%}
+    .slice-fixed{width:min(94vw,calc(46svh * 1.545));top:54%}
     .hero .j-bottom{gap:10px}
     .hero-sub{font-size:15px}
     .scroll-cue{font-size:10.5px;letter-spacing:.14em}
@@ -127,6 +132,10 @@
   @media(max-width:640px){.finale-pin{padding-top:92px;padding-bottom:24px}}
   .sec-6 .j-head h2 em{font-family:"Caveat",cursive;text-transform:none;color:var(--pink);font-size:1.12em}
   @media(min-width:900px){.sec-6 .j-word{left:64%}}
+  .finale-cta,footer .cta,.copy-btn,.topbar nav a{transition:background-color .2s,color .2s,transform .2s}
+  .finale-cta:hover,footer .cta:hover,.copy-btn:hover{background:#a9622a}
+  .topbar nav a:not(.cta):hover{background:rgba(247,236,218,.14)}
+  .topbar nav a.cta:hover{background:#f7ecda;color:var(--espresso)}
   .finale-cta{display:inline-block;background:var(--caramel);color:#fff;text-decoration:none;
     font-weight:900;padding:16px 34px;border-radius:999px;font-size:16px}
   .finale-hours{font-weight:700;line-height:1.6;background:rgba(43,22,12,.6);margin-left:-14px;
@@ -221,4 +230,18 @@
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
     .reveal{opacity:1;transform:none}
+  }
+
+  /* footer bar: brand, links, hours and small print */
+  .foot-bar{max-width:1180px;margin:90px auto 0;padding-top:28px;border-top:1px solid rgba(247,236,218,.18);
+    display:grid;grid-template-columns:auto 1fr auto;gap:18px 32px;align-items:center;text-align:left}
+  .foot-bar .logo{font-size:24px}
+  .foot-bar nav{display:flex;gap:22px;flex-wrap:wrap}
+  .foot-bar nav a{text-decoration:none;font-weight:700;font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+  .foot-bar nav a:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
+  footer .foot-meta{margin:0;font-size:13px;line-height:1.6;text-align:right;opacity:.7}
+  footer .foot-copy{grid-column:1/-1;margin:0;font-size:12px;opacity:.5}
+  @media(max-width:760px){
+    .foot-bar{grid-template-columns:1fr;text-align:center;justify-items:center;margin-top:70px}
+    footer .foot-meta{text-align:center}
   }

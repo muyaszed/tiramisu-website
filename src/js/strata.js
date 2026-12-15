@@ -404,6 +404,7 @@
 
   /* header bar: hidden while the slice is being built, shown at
      the very top */
+  var yearEl=document.getElementById("year");if(yearEl)yearEl.textContent=new Date().getFullYear();
   var topbar=document.querySelector(".topbar");
   /* past the layer journey it comes back when scrolling up, on a
      solid bar, so the menu is always one flick away */
