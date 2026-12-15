@@ -1,9 +1,9 @@
 /* ==========================================================
-   STRATA site settings. This is the only file you need to edit
+   STAKT site settings. This is the only file you need to edit
    to change the menu, prices, currency or how orders are placed.
    ========================================================== */
 window.STRATA_CONFIG = {
-  brand: "STRATA",
+  brand: "STAKT",
   currencySymbol: "£",
 
   /* How the "Copy my order" button works:
