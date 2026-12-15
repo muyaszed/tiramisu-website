@@ -238,27 +238,49 @@
   }
 
   function dropLayer(el,pivot,t,dir,vh,upp){
-    /* fall fast for the first 80%, then land with a squash */
-    var fall=clamp01(t/0.8);
-    var e=Math.pow(fall,1.7);               /* gravity: slow start, fast landing */
-    var y=(1-e)*-0.92*vh*upp;
-    var rot=(1-e)*dir*6;
-    var sx=1,sy=1;
-    if(t>0.8&&t<1){
-      var k=Math.sin((t-0.8)/0.2*Math.PI);
-      sy=1-0.16*k;sx=1+0.07*k;
-    }
+    /* Real gravity: the layer accelerates evenly (distance grows
+       with time squared), tilted a little and drifting as it falls,
+       stretching slightly with speed. On contact it squashes, then
+       springs back with a damped squash-and-stretch, a small rebound
+       hop and a fading wobble before it settles flat. */
+    var F=0.62,hit=0;                      /* share of t spent falling */
+    var fall=clamp01(t/F),e=fall*fall;
+    var y=(1-e)*-0.92*vh*upp,x=(1-e)*dir*-16,rot=(1-e)*dir*7;
+    var sx=1-0.025*e*(t<F?1:0),sy=1+0.05*e*(t<F?1:0);
+    if(t>=F&&t<1){
+      var k=(t-F)/(1-F),d=Math.exp(-4.5*k),osc=Math.cos(k*Math.PI*3.2)*d;
+      sy=1-0.17*osc;sx=1+0.08*osc;
+      y=-Math.abs(Math.sin(k*Math.PI*2))*Math.exp(-5*k)*16;
+      x=0;rot=dir*2.4*Math.sin(k*Math.PI*3)*d;
+      hit=Math.max(0,osc);
+    }else if(t>=1){y=0;x=0;rot=0;sx=1;sy=1}
     el.setAttribute("opacity",t>0?"1":"0");
     el.setAttribute("transform",
-      "translate(0 "+y.toFixed(1)+") translate("+pivot.x.toFixed(1)+" "+pivot.y.toFixed(1)+")"+
+      "translate("+x.toFixed(1)+" "+y.toFixed(1)+") translate("+pivot.x.toFixed(1)+" "+pivot.y.toFixed(1)+")"+
       " rotate("+rot.toFixed(2)+") scale("+sx.toFixed(3)+" "+sy.toFixed(3)+")"+
       " translate("+(-pivot.x).toFixed(1)+" "+(-pivot.y).toFixed(1)+")");
     /* how hard this layer is hitting the stack right now */
-    return (t>0.8&&t<1)?Math.sin((t-0.8)/0.2*Math.PI):0;
+    return hit;
+  }
+
+  /* The animation follows a smoothed scroll position that eases
+     after the real one, so a jumpy mouse wheel still gives a fluid
+     fall with some weight to it. Where the stack sits in its section
+     always uses the real position, so it never slides off it. */
+  var smoothY=window.scrollY,lastT=0,smoothing=false;
+  function tick(now){
+    var target=window.scrollY,dt=lastT?Math.min(64,now-lastT):16;
+    lastT=now;
+    smoothY+=(target-smoothY)*(1-Math.exp(-dt/85));
+    if(Math.abs(target-smoothY)<0.5)smoothY=target;
+    update();
+    if(smoothY!==target)requestAnimationFrame(tick);
+    else{smoothing=false;lastT=0}
   }
 
   function update(){
-    var vh=window.innerHeight,y=window.scrollY;
+    var vh=window.innerHeight,y=smoothY,yr=window.scrollY;
+    if(reduced)y=yr;
     if(reduced){
       /* no falling: show the finished slice in its tub, above
          everything, staying on the "in the tub" section */
@@ -312,7 +334,7 @@
                     landing just as the section settles in
        after that   hold, parked, until the following section's
                     center area becomes visible               */
-    var offset=0,stretch=0,air=0,settle=0;
+    var offset=0,stretch=0,air=0,settle=0,tilt=0;
     /* where the pinned finale words start scrolling away again;
        until then the cake holds its final lower stop while the
        tub, cover and label sequence plays around it */
@@ -330,9 +352,9 @@
        to the middle of the screen. The last section is pinned, so
        there the spot holds still until the section scrolls away. */
     function anchorOff(i){
-      if(i<5)return tops[i]-y;
-      if(y<tops[5])return tops[5]-y;
-      return y<=finalePinEnd?0:-(y-finalePinEnd);
+      if(i<5)return tops[i]-yr;
+      if(yr<tops[5])return tops[5]-yr;
+      return yr<=finalePinEnd?0:-(yr-finalePinEnd);
     }
     function fallStart(i){return tops[i+1]-0.70*vh}   /* next landing spot in view */
     function fallEnd(i){return tops[i+1]-0.22*vh}     /* landed, low in the next section */
@@ -340,16 +362,27 @@
     for(var s=0;s<5;s++){
       if(y<fallStart(s))break;
       if(y<fallEnd(s)){
+        /* it tips off the edge with a small lift, then falls under
+           gravity, leaning a little, into the next section */
         var y0=fallStart(s),dt=(y-y0)/(fallEnd(s)-y0),
-            from=tops[s]-y0,to=anchorOff(s+1),e=Math.pow(dt,1.8);
-        offset=from+(to-from)*e;                 /* gravity fall */
-        stretch=0.05*Math.sin(dt*Math.PI);       /* stretches mid-fall */
+            from=tops[s]-y0,to=anchorOff(s+1),
+            u=clamp01((dt-0.1)/0.9),e=u*u,
+            lift=14*Math.sin(Math.min(1,dt/0.1)*Math.PI/2)*(1-e);
+        offset=from+(to-from)*e-lift;
+        stretch=0.06*e*(1-e)*4;                  /* stretches with speed */
         air=Math.sin(dt*Math.PI);
+        tilt=(s%2?-1:1)*3.5*Math.sin(dt*Math.PI);
         break;
       }
       offset=anchorOff(s+1);
-      var land=(y-fallEnd(s))/(0.08*vh);
-      if(land<1)impact=Math.max(impact,Math.sin(land*Math.PI));
+      /* landing: a squash, a small bounce and a settling wobble */
+      var land=(y-fallEnd(s))/(0.14*vh);
+      if(land<1){
+        var dmp=Math.exp(-4.5*land);
+        impact=Math.max(impact,Math.max(0,Math.cos(land*Math.PI*3)*dmp));
+        offset-=Math.abs(Math.sin(land*Math.PI*2))*Math.exp(-5*land)*22;
+        tilt=(s%2?1:-1)*1.6*Math.sin(land*Math.PI*3)*dmp;
+      }
     }
 
     /* layer 1: the item in the first section */
@@ -437,18 +470,17 @@
       " scale("+scaleX.toFixed(4)+" "+scaleY.toFixed(4)+") translate(-354 -436)");
     /* shadow lightens while the layers hover, deepens as they land */
     var landed=Math.max(inT,1-hover);
-    shadow.setAttribute("opacity",((0.38+0.62*landed)*(1-0.3*air)*Math.min(1,t0*1.5)).toFixed(3));
+    shadow.setAttribute("opacity",((0.38+0.62*landed)*(1-0.55*air)*Math.min(1,t0*1.5)).toFixed(3));
     shadow.setAttribute("transform",
-      "translate(354 454) scale("+((0.78+0.22*landed)*(1-0.1*air)).toFixed(3)+" 1) translate(-354 -454)");
+      "translate(354 454) scale("+((0.78+0.22*landed)*(1-0.28*air)).toFixed(3)+" 1) translate(-354 -454)");
 
     sliceFixed.style.opacity="1";
     sliceFixed.style.visibility="visible";
-    sliceFixed.style.transform="translate(-50%,-50%) translate("+(finalShiftX*settle).toFixed(1)+"px,"+offset.toFixed(1)+"px) scale("+cakeScale.toFixed(4)+")";
+    sliceFixed.style.transform="translate(-50%,-50%) translate("+(finalShiftX*settle).toFixed(1)+"px,"+offset.toFixed(1)+"px) rotate("+tilt.toFixed(2)+"deg) scale("+cakeScale.toFixed(4)+")";
   }
-  var ticking=false;
   function onScroll(){
-    if(ticking)return;ticking=true;
-    requestAnimationFrame(function(){ticking=false;update()});
+    if(smoothing)return;smoothing=true;
+    requestAnimationFrame(tick);
   }
   window.addEventListener("scroll",onScroll,{passive:true});
 
