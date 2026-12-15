@@ -48,6 +48,7 @@
       labelFrontClip=document.getElementById("labelFrontClipPoly"),
       labelEdge=document.getElementById("labelEdge"),
       shadow=document.getElementById("sliceShadow"),
+      cocoaReal=document.getElementById("cocoaReal"),
       layers=Array.prototype.slice.call(stackWrap.querySelectorAll(".s-layer")),
       sections=Array.prototype.slice.call(document.querySelectorAll(".j-sec")),
       introSec=document.querySelector(".intro"),
@@ -94,7 +95,8 @@
 
   /* pivot for each layer's tilt and squash: bottom centre */
   var pivots=layers.map(function(el){
-    var b=el.getBBox();
+    /* measured on the layer's own outline, not its (clipped) textures */
+    var b=(el.querySelector("polygon")||el).getBBox();
     return {x:b.x+b.width/2,y:b.y+b.height};
   });
 
@@ -413,6 +415,8 @@
       p.el.setAttribute("transform",
         "translate("+px.toFixed(1)+" "+py.toFixed(1)+") "+p.baseTransform);
     });
+    /* the real cocoa dusting builds up under the falling sprinkle */
+    if(cocoaReal)cocoaReal.setAttribute("opacity",smooth((ct-0.2)/0.7).toFixed(3));
     if(ct>0.82&&ct<1)impact=Math.max(impact,Math.sin((ct-0.82)/0.18*Math.PI)*0.5);
 
     /* last section, beat by beat. Once its center area is visible
