@@ -158,7 +158,11 @@
      and the hours and button below, and scaled down if needed
      to fit that space, so it never covers the text. Measured
      from the real text positions, so it holds on any screen. */
-  var finalShift=0,finalScale=1;
+  /* On wide screens there is room beside the heading, so the
+     finished tub moves to the right and sits centred in the space
+     to the right of the words, as large as that space allows.
+     On phones and narrow screens it stays in the middle. */
+  var finalShift=0,finalShiftX=0,finalScale=1;
   function measure(){
     tops=sections.map(function(s){return s.offsetTop});
     heights=sections.map(function(s){return s.offsetHeight});
@@ -174,6 +178,20 @@
           :(parseFloat(topStyle)||window.innerHeight*0.52);
     finalScale=Math.min(1,Math.max(0.58,gapHeight/cakeHeight));
     finalShift=(gapTop+gapBottom)/2-middle;
+    finalShiftX=0;
+    var vw=document.documentElement.clientWidth;
+    if(vw>=900){
+      var headRight=0;
+      Array.prototype.forEach.call(finaleHead.children,function(c){
+        headRight=Math.max(headRight,c.getBoundingClientRect().right)});
+      var pad=parseFloat(window.getComputedStyle(finaleHead.parentNode).paddingRight)||40,
+          areaL=headRight+32,areaR=vw-pad,
+          areaT=finaleHead.offsetTop,areaB=gapBottom,
+          cakeWidth=Math.max(1,sliceFixed.clientWidth);
+      finalScale=Math.min(1,Math.max(0.58,Math.min((areaR-areaL)/cakeWidth,(areaB-areaT)/cakeHeight)));
+      finalShiftX=(areaL+areaR)/2-vw/2;
+      finalShift=(areaT+areaB)/2-middle;
+    }
   }
 
   /* layer 1 drops in once when the page first opens */
@@ -224,7 +242,7 @@
       sliceFixed.style.visibility="visible";
       var pinEnd0=tops[5]!==undefined?tops[5]+heights[5]-vh:0;
       var stayY0=(y>pinEnd0?-(y-pinEnd0):0)+finalShift;
-      sliceFixed.style.transform="translate(-50%,-50%) translateY("+stayY0+"px) scale("+finalScale+")";
+      sliceFixed.style.transform="translate(-50%,-50%) translate("+finalShiftX+"px,"+stayY0+"px) scale("+finalScale+")";
       return;
     }
 
@@ -375,7 +393,7 @@
 
     sliceFixed.style.opacity="1";
     sliceFixed.style.visibility="visible";
-    sliceFixed.style.transform="translate(-50%,-50%) translateY("+offset.toFixed(1)+"px) scale("+cakeScale.toFixed(4)+")";
+    sliceFixed.style.transform="translate(-50%,-50%) translate("+(finalShiftX*settle).toFixed(1)+"px,"+offset.toFixed(1)+"px) scale("+cakeScale.toFixed(4)+")";
   }
   var ticking=false;
   function onScroll(){
@@ -384,11 +402,17 @@
   }
   window.addEventListener("scroll",onScroll,{passive:true});
 
-  /* header bar: hidden whenever the page is scrolled, in either
-     direction, and only shown again at the very top */
+  /* header bar: hidden while the slice is being built, shown at
+     the very top */
   var topbar=document.querySelector(".topbar");
+  /* past the layer journey it comes back when scrolling up, on a
+     solid bar, so the menu is always one flick away */
+  var lastY=window.scrollY,journey=document.getElementById("layers");
   function updateTopbar(){
-    topbar.classList.toggle("hidden",window.scrollY>4);
+    var y=window.scrollY,past=y>journey.offsetTop+journey.offsetHeight-80;
+    topbar.classList.toggle("hidden",y>4&&!(past&&y<lastY));
+    topbar.classList.toggle("solid",past);
+    lastY=y;
   }
   updateTopbar();
   window.addEventListener("scroll",updateTopbar,{passive:true});
