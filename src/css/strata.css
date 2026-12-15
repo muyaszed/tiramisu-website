@@ -63,7 +63,7 @@
   .j-sec{min-height:100svh;position:relative;display:flex;flex-direction:column;
     justify-content:space-between;overflow:clip;
     padding:104px max(clamp(18px,6vw,84px),calc((100% - 1400px)/2)) 32px}
-  .j-word{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);margin:0;
+  .j-word{position:absolute;left:var(--slice-x,50%);top:60%;transform:translate(-50%,-50%);margin:0;
     white-space:nowrap;font-size:clamp(92px,17vw,260px);line-height:.9;opacity:.09;pointer-events:none}
   .j-head{position:relative;z-index:1;max-width:640px}
   .j-head .no{font-weight:900;letter-spacing:.25em;font-size:12px;text-transform:uppercase;opacity:.7}
@@ -138,7 +138,6 @@
     padding:104px max(clamp(18px,6vw,84px),calc((100% - 1400px)/2)) 32px}
   @media(max-width:640px){.finale-pin{padding-top:92px;padding-bottom:24px}}
   .sec-6 .j-head h2 em{font-family:"Caveat",cursive;text-transform:none;color:var(--pink);font-size:1.12em}
-  @media(min-width:900px){.sec-6 .j-word{left:64%}}
   .finale-cta,footer .cta,.copy-btn,.topbar nav a{transition:background-color .2s,color .2s,transform .2s}
   .finale-cta:hover,footer .cta:hover,.copy-btn:hover{background:#a9622a}
   .topbar nav a:not(.cta):hover{background:rgba(247,236,218,.14)}

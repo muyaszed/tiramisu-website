@@ -164,7 +164,30 @@
      to the right of the words, as large as that space allows.
      On phones and narrow screens it stays in the middle. */
   var finalShift=0,finalShiftX=0,finalScale=1;
+  /* On wide screens (900px+) the slice lives in the empty right
+     side of every layer section, clear of the words on the left,
+     and grows to fill that space. Narrower screens keep it centred
+     with the size set in the CSS. */
+  var headParas=Array.prototype.slice.call(document.querySelectorAll(".j-sec .j-head"));
+  function placeSlice(){
+    var vw=document.documentElement.clientWidth,vh=window.innerHeight,root=document.documentElement;
+    sliceFixed.style.width="";sliceFixed.style.left="";
+    root.style.removeProperty("--slice-x");
+    if(vw<900)return;
+    var textRight=0;
+    /* measure the words themselves, not their full-width boxes */
+    var rng=document.createRange();
+    headParas.forEach(function(h){Array.prototype.forEach.call(h.children,function(c){
+      rng.selectNodeContents(c);textRight=Math.max(textRight,rng.getBoundingClientRect().right)})});
+    var pad=Math.max(24,Math.min(84,vw*0.06)),
+        areaL=textRight+32,areaR=vw-pad,
+        w=Math.max(320,Math.min(780,areaR-areaL,vh*0.56*1.545));
+    sliceFixed.style.width=w+"px";
+    sliceFixed.style.left=((areaL+areaR)/2)+"px";
+    root.style.setProperty("--slice-x",((areaL+areaR)/2)+"px");
+  }
   function measure(){
+    placeSlice();
     tops=sections.map(function(s){return s.offsetTop});
     introTop=introSec?introSec.offsetTop:0;
     heights=sections.map(function(s){return s.offsetHeight});
@@ -184,14 +207,15 @@
     var vw=document.documentElement.clientWidth;
     if(vw>=900){
       var headRight=0;
+      var rng2=document.createRange();
       Array.prototype.forEach.call(finaleHead.children,function(c){
-        headRight=Math.max(headRight,c.getBoundingClientRect().right)});
+        rng2.selectNodeContents(c);headRight=Math.max(headRight,rng2.getBoundingClientRect().right)});
       var pad=parseFloat(window.getComputedStyle(finaleHead.parentNode).paddingRight)||40,
           areaL=headRight+32,areaR=vw-pad,
           areaT=finaleHead.offsetTop,areaB=gapBottom,
           cakeWidth=Math.max(1,sliceFixed.clientWidth);
       finalScale=Math.min(1,Math.max(0.58,Math.min((areaR-areaL)/cakeWidth,(areaB-areaT)/cakeHeight)));
-      finalShiftX=(areaL+areaR)/2-vw/2;
+      finalShiftX=(areaL+areaR)/2-(parseFloat(sliceFixed.style.left)||vw/2);
       finalShift=(areaT+areaB)/2-middle;
     }
   }
