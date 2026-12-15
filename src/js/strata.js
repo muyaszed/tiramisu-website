@@ -11,8 +11,8 @@
 
   /* ==========================================================
      THE DROPPING LAYERS, section by section
-     Layer 1 is the item in the first section and drops in on
-     load. Then the same beats repeat for every section, and
+     The headline section comes first, with no tiramisu. Layer 1
+     drops in on the first layer section. Then the same beats repeat for every section, and
      none of them starts early: the layers only start to drop
      once the next section's center area is visible, meaning
      the center point, set a bit lower at 42% down that
@@ -50,6 +50,7 @@
       shadow=document.getElementById("sliceShadow"),
       layers=Array.prototype.slice.call(stackWrap.querySelectorAll(".s-layer")),
       sections=Array.prototype.slice.call(document.querySelectorAll(".j-sec")),
+      introSec=document.querySelector(".intro"),
       finaleHead=document.querySelector(".sec-6 .j-head"),
       finaleBottom=document.querySelector(".sec-6 .j-bottom");
 
@@ -151,7 +152,7 @@
 
   /* section tops and heights, measured so the drops line up with
      the sections on any screen size */
-  var tops=[],heights=[],journeyBottom=0;
+  var tops=[],heights=[],journeyBottom=0,introTop=0;
   /* Where the finished cake in its tub finally stops: a bit
      lower than the middle of the screen, centred in the clear
      space in the last section between the heading text above
@@ -165,6 +166,7 @@
   var finalShift=0,finalShiftX=0,finalScale=1;
   function measure(){
     tops=sections.map(function(s){return s.offsetTop});
+    introTop=introSec?introSec.offsetTop:0;
     heights=sections.map(function(s){return s.offsetHeight});
     var last=sections[sections.length-1];
     journeyBottom=last.offsetTop+last.offsetHeight;
@@ -195,7 +197,8 @@
   }
 
   /* layer 1 drops in once when the page first opens */
-  var introT=(reduced||window.scrollY>10)?1:0,introStart=null;
+  /* (only used when there is no headline section above layer 1) */
+  var introT=(reduced||window.scrollY>10||introSec)?1:0,introStart=null;
   function introStep(now){
     if(introStart===null)introStart=now;
     introT=clamp01((now-introStart)/950);
@@ -256,7 +259,7 @@
     /* the finale is taller than the screen; its trigger is still
        the center point of its first screenful coming into view */
     function centerTrigger(i){return tops[i]+Math.min(heights[i],vh)*0.42-vh}
-    function lenInto(i){return tops[i]-tops[i-1]}
+    function lenInto(i){return i===0?Math.max(1,tops[0]-introTop):tops[i]-tops[i-1]}
     function phase(start,end){return clamp01((y-start)/(end-start))}
 
     /* ---- where the whole stack is, beat by beat ----
@@ -306,7 +309,12 @@
     }
 
     /* layer 1: the item in the first section */
-    impact=Math.max(impact,dropLayer(layers[0],pivots[0],introT,1,vh,upp));
+    /* with the headline section first, layer 1 drops in on the
+       first layer section, on the same beat as the layers after it;
+       until then the slice and its shadow are not shown */
+    var t0=introT;
+    if(introSec){var zTrig=centerTrigger(0),zLen=lenInto(0);t0=phase(zTrig+0.34*zLen,zTrig+0.55*zLen)}
+    impact=Math.max(impact,dropLayer(layers[0],pivots[0],t0,1,vh,upp));
     /* layers 2 to 4: each starts to drop only after its section's
        center area has become visible and the stack below it has
        dropped, ridden up and stopped in the middle */
@@ -387,7 +395,7 @@
       " scale("+scaleX.toFixed(4)+" "+scaleY.toFixed(4)+") translate(-354 -436)");
     /* shadow lightens while the layers hover, deepens as they land */
     var landed=Math.max(inT,1-hover);
-    shadow.setAttribute("opacity",((0.38+0.62*landed)*(1-0.3*air)).toFixed(3));
+    shadow.setAttribute("opacity",((0.38+0.62*landed)*(1-0.3*air)*Math.min(1,t0*1.5)).toFixed(3));
     shadow.setAttribute("transform",
       "translate(354 454) scale("+((0.78+0.22*landed)*(1-0.1*air)).toFixed(3)+" 1) translate(-354 -454)");
 
