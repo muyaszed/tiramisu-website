@@ -504,94 +504,78 @@
 <!-- ============ THE JOURNEY: one section per layer ============ -->
 <main id="layers">
 
-  <!-- SECTION 1: layer 1 is the item -->
-  <section class="j-sec hero sec-1" id="top">
-    <div class="hero-kicker">Tiramisu only · Made fresh every morning</div>
+  <!-- INTRO: the headline on its own, no tiramisu yet -->
+  <section class="hero intro" id="top">
     <svg class="badge-rot" viewBox="0 0 120 120" aria-hidden="true">
       <defs><path id="circ" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0"/></defs>
       <text><textPath href="#circ">· Halal · Alcohol free · Fresh daily </textPath></text>
       <text x="60" y="70" text-anchor="middle" style="font-size:26px">✦</text>
     </svg>
-    <div class="j-bottom">
-      <p class="hero-sub">It starts with the base. One dessert, done properly, built layer by layer. Scroll, and watch each layer drop in.</p>
-      <div class="pill-row">
-        <span class="pill">Layer 01 · The base</span>
-        <span class="pill">Halal</span>
-        <span class="pill">Alcohol free</span>
-      </div>
-      <div class="scroll-cue">Scroll, the next layer drops ↓</div>
+    <div class="hero-top">
+      <div class="hero-kicker">Tiramisu only · Made fresh every morning</div>
+      <h1 class="hero-title anton">Tiramisu,<br>built layer <span class="nw">by layer.</span></h1>
+      <p class="hero-sub">One dessert, done properly. Scroll, and watch it come together one layer at a time.</p>
+    </div>
+    <div class="scroll-cue">Scroll, the first layer drops ↓</div>
+  </section>
+
+  <!-- SECTION 1: layer 1, the base, drops in -->
+  <section class="j-sec sec-1">
+    <div class="pin">
+    <p class="j-word anton" aria-hidden="true">Base</p>
+    <div class="j-head">
+      <div class="no">Layer 01 / 05</div>
+      <h2 class="anton">The<br>base</h2>
+      <p>It starts at the bottom. Ladyfingers dipped in strong espresso, laid side by side, the foundation everything else rests on.</p>
+    </div>
     </div>
   </section>
 
   <!-- SECTION 2: layer 2 drops in -->
   <section class="j-sec sec-2">
+    <div class="pin">
     <p class="j-word anton" aria-hidden="true">Cream</p>
     <div class="j-head">
       <div class="no">Layer 02 / 05</div>
       <h2 class="anton">Second<br>cream</h2>
       <p>Because one layer of cream is a rumour. Two layers is a promise. This is where the portion starts to take shape.</p>
     </div>
-    <div class="j-bottom">
-      <span class="j-cap">Four flavours, every day</span>
-      <div class="pill-row">
-        <span class="pill">Classic <b>£7.50</b></span>
-        <span class="pill">Pistachio <b>£8.50</b></span>
-        <span class="pill">Matcha <b>£8.00</b></span>
-        <span class="pill">Biscoff <b>£8.50</b></span>
-      </div>
     </div>
   </section>
 
   <!-- SECTION 3: layer 3 drops in -->
   <section class="j-sec sec-3">
+    <div class="pin">
     <p class="j-word anton" aria-hidden="true">Espresso</p>
     <div class="j-head">
       <div class="no">Layer 03 / 05</div>
       <h2 class="anton">Espresso<br>sponge</h2>
       <p>Ladyfingers dipped, never drowned. A second too long and the whole slice slumps. Strong coffee, no alcohol, ever.</p>
     </div>
-    <div class="j-bottom">
-      <span class="j-cap">Everyone at the table can have a slice</span>
-      <div class="pill-row">
-        <span class="pill">Halal</span>
-        <span class="pill">Alcohol free</span>
-        <span class="pill">Gluten free, 24 hours notice</span>
-      </div>
     </div>
   </section>
 
   <!-- SECTION 4: layer 4 drops in -->
   <section class="j-sec sec-4">
+    <div class="pin">
     <p class="j-word anton" aria-hidden="true">Cloud</p>
     <div class="j-head">
       <div class="no">Layer 04 / 05</div>
       <h2 class="anton">Mascarpone<br>cloud</h2>
       <p>Whipped until it holds soft peaks, sweetened lightly. Too sweet and the coffee disappears. This is the layer people talk about.</p>
     </div>
-    <div class="j-bottom">
-      <span class="j-cap">Plus one monthly special</span>
-      <div class="pill-row">
-        <span class="pill">Made in the morning</span>
-        <span class="pill">Chilled to set</span>
-        <span class="pill">Gone tonight</span>
-      </div>
     </div>
   </section>
 
   <!-- SECTION 5: layer 5 drops in -->
   <section class="j-sec sec-5">
+    <div class="pin">
     <p class="j-word anton" aria-hidden="true">Cocoa</p>
     <div class="j-head">
       <div class="no">Layer 05 / 05</div>
       <h2 class="anton">Cocoa<br>dusting</h2>
       <p>Applied last and applied generously. A proper snowfall of cocoa, and the first thing you taste. One more scroll, into the tub it goes.</p>
     </div>
-    <div class="j-bottom">
-      <span class="j-cap">All five layers formed</span>
-      <div class="pill-row">
-        <span class="pill">Wed to Sun · 4pm to 10pm</span>
-        <span class="pill">Until it is gone</span>
-      </div>
     </div>
   </section>
 
@@ -601,7 +585,7 @@
     <div class="finale-pin">
     <p class="j-word anton" aria-hidden="true">Finito</p>
     <div class="j-head">
-      <div class="no">Complete · Tub, cover, label</div>
+      <div class="no">Complete</div>
       <h2 class="anton">In the<br><em>tub!</em></h2>
       <p>Keep scrolling. The layers settle into the clear tub, the cover comes on, and finally the label wraps around. Chilled and waiting for pick up.</p>
     </div>
@@ -636,7 +620,7 @@
       <div class="order-preview" id="orderPreview"></div>
       <div class="total"><span>Total</span><span class="amt" id="totalAmt">£7.50</span></div>
       <button class="copy-btn" id="copyBtn">Copy my order</button>
-      <p class="note">Paste it into a DM to order. Collection Wednesday to Sunday, 4pm to 10pm. Gluten free needs 24 hours notice so we can make it fresh for you.</p>
+      <p class="note">Paste it into a DM to order. Gluten free needs 24 hours notice.</p>
     </aside>
   </div>
 </section>
@@ -648,12 +632,6 @@
     <article class="step reveal"><div class="n">01</div><h3>Made in the morning</h3><p>Sponge soaked, cream whipped, layers stacked before lunch. Nothing sits around for days, because tiramisu deserves better and so do you.</p></article>
     <article class="step reveal"><div class="n">02</div><h3>Chilled to set</h3><p>A few quiet hours in the fridge lets the espresso, cream and cocoa become one thing. This is the step impatient people skip. We do not.</p></article>
     <article class="step reveal"><div class="n">03</div><h3>Sold until it is gone</h3><p>Small batches, four flavours, one monthly special. When the tray is empty, we close the hatch and start again tomorrow.</p></article>
-  </div>
-  <div class="facts reveal">
-    <span class="pill">Wed to Sun · 4pm to 10pm</span>
-    <span class="pill">Halal and alcohol free</span>
-    <span class="pill">Monthly special flavour</span>
-    <span class="pill">Whole trays for parties</span>
   </div>
 </section>
 
@@ -671,8 +649,18 @@
   <p class="finale-note hand">five layers later, all the way down here…</p>
   <p class="big anton">Still<br><span class="outline">Thinking?</span></p>
   <img class="finale-img reveal" src="images/finale.jpg" alt="The finished classic tiramisu slice, all five layers formed and dusted with cocoa">
-  <p>Your slice is in the fridge, getting better by the hour.<br>Wednesday to Sunday, 4pm to 10pm, until it is gone.</p>
+  <p>Your slice is in the fridge, getting better by the hour.</p>
   <a class="cta" href="#menu">Build your box ↑</a>
+  <div class="foot-bar">
+    <a class="logo" href="#top">STRATA<span>.</span></a>
+    <nav aria-label="Footer">
+      <a href="#layers">Layers</a>
+      <a href="#menu">Menu</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <p class="foot-meta">Wednesday to Sunday, 4pm to 10pm<br>Halal · Alcohol free · Made fresh daily</p>
+    <p class="foot-copy">© <span id="year">2026</span> STRATA. All rights reserved.</p>
+  </div>
 </footer>
 
 <script src="js/config.js"></script>
