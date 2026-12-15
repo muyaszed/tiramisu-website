@@ -6,7 +6,9 @@
   var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* marquee */
-  var words="Classic ✦ Pistachio ✦ Matcha ✦ Biscoff ✦ Fresh daily ✦ Halal ✦ Alcohol free ✦ ";
+  /* marquee: built from the flavours in config.js */
+  var words=(FLAVOURS||[]).map(function(f){return f.name+" ✦ "}).join("")+"Fresh daily ✦ Halal ✦ Alcohol free ✦ ";
+  Array.prototype.forEach.call(document.querySelectorAll(".brand-name"),function(el){if(CFG.brand)el.textContent=CFG.brand});
   document.getElementById("marqueeTrack").innerHTML="<span>"+words+"</span><span>"+words+"</span>";
 
   /* ==========================================================
