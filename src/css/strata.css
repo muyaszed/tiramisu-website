@@ -17,18 +17,21 @@
 
   /* ---------- top bar ---------- */
   .topbar{position:fixed;inset:0 0 auto 0;z-index:50;display:flex;align-items:center;justify-content:space-between;
-    padding:14px clamp(16px,4vw,40px);mix-blend-mode:difference;color:#f7ecda;
+    padding:14px clamp(16px,4vw,40px);color:var(--espresso);
     transition:transform .35s ease,opacity .35s ease,visibility .35s;will-change:transform}
   /* slides away as soon as scrolling starts in either direction;
      it only comes back at the very top of the page */
   .topbar.hidden{transform:translateY(-110%);opacity:0;visibility:hidden;pointer-events:none}
-  .topbar.solid{mix-blend-mode:normal;background:rgba(43,22,12,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-  .logo{font-family:"Anton",sans-serif;font-size:26px;letter-spacing:.06em;text-decoration:none}
-  .logo span{color:var(--caramel)}
+  .topbar.solid{color:#f7ecda;background:rgba(43,22,12,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .logo{display:inline-flex;text-decoration:none;color:inherit;border-radius:10px}
+  /* the STAKT logo: tiramisu layers in a box, cream letters with a dark
+     outline. The box edge follows the text colour (currentColor) */
+  .logo-mark{display:block;height:40px;width:auto}
+  @media(max-width:560px){.logo-mark{height:34px}}
   .topbar nav{display:flex;gap:6px}
   .topbar nav a{text-decoration:none;font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;
     padding:12px 14px;border-radius:999px}
-  .topbar nav a.cta{border:2px solid #f7ecda}
+  .topbar nav a.cta{border:2px solid currentColor}
   @media(max-width:560px){.topbar nav a:not(.cta){display:none}}
 
   /* ============================================================
@@ -147,6 +150,8 @@
   .finale-cta:hover,footer .cta:hover,.copy-btn:hover{background:#a9622a}
   .topbar nav a:not(.cta):hover{background:rgba(247,236,218,.14)}
   .topbar nav a.cta:hover{background:#f7ecda;color:var(--espresso)}
+  .topbar:not(.solid) nav a:not(.cta):hover{background:rgba(43,22,12,.08)}
+  .topbar:not(.solid) nav a.cta:hover{background:var(--espresso);color:#f7ecda}
   .finale-cta{display:inline-block;background:var(--caramel);color:#fff;text-decoration:none;
     font-weight:900;padding:16px 34px;border-radius:999px;font-size:16px}
   .finale-hours{font-weight:700;line-height:1.6;background:rgba(43,22,12,.6);margin-left:-14px;
@@ -246,7 +251,9 @@
   /* footer bar: brand, links, hours and small print */
   .foot-bar{max-width:1180px;margin:90px auto 0;padding-top:28px;border-top:1px solid rgba(247,236,218,.18);
     display:grid;grid-template-columns:auto 1fr auto;gap:18px 32px;align-items:center;text-align:left}
-  .foot-bar .logo{font-size:24px}
+  .foot-brand{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+  .foot-bar .logo-mark{height:52px}
+  .foot-motto{margin:0;font-size:24px;color:var(--caramel);opacity:1;line-height:1}
   .foot-bar nav{display:flex;gap:22px;flex-wrap:wrap}
   .foot-bar nav a{text-decoration:none;font-weight:700;font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
   .foot-bar nav a:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
@@ -254,6 +261,7 @@
   footer .foot-copy{grid-column:1/-1;margin:0;font-size:12px;opacity:.5}
   @media(max-width:760px){
     .foot-bar{grid-template-columns:1fr;text-align:center;justify-items:center;margin-top:70px}
+    .foot-brand{align-items:center}
     footer .foot-meta{text-align:center}
   }
 
