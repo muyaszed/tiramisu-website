@@ -134,6 +134,68 @@
       });
     });
   }
+  /* The two mascarpone layers are poured, not dropped: a stream of
+     cream falls from above onto the middle of the stack, lands as a
+     puddle that spreads out and fills to the edges while it rises to
+     full depth, the stream thins off from the top, the puddle becomes
+     the finished layer, and the cream slumps over the sides. */
+  var K=0.270588;
+  var pours=layers.map(function(el){
+    var n=el.getAttribute("data-pour");
+    if(!n)return null;
+    var g=document.getElementById("pour"+n);
+    return {g:g,stream:g.querySelector(".pour-stream"),top:document.querySelector("#pudClip"+n+" .pud-top"),
+      tex:g.querySelector(".pud-tex"),
+      rims:Array.prototype.slice.call(g.querySelectorAll(".pud-rim")),
+      x:parseFloat(g.getAttribute("data-x")),y:parseFloat(g.getAttribute("data-y")),
+      y0:parseFloat(g.getAttribute("data-top")),h:parseFloat(g.getAttribute("data-h"))};
+  });
+  function plane(y){return "matrix(1,-"+K+",-1,-"+K+",255,"+y.toFixed(1)+")"}
+  function pourLayer(i,t,vh,upp){
+    var el=layers[i],po=pours[i];
+    el.removeAttribute("transform");
+    if(t<=0){
+      el.setAttribute("opacity","0");po.g.setAttribute("opacity","0");setSpill(i,0);return;
+    }
+    po.g.setAttribute("opacity","1");
+    /* the puddle spreads out from where the stream lands and rises */
+    var grow=clamp01((t-0.14)/0.6),spread=easeOutCubic(grow);
+    var depth=po.h*(0.3+0.7*smooth(grow));
+    var surf=po.y0+(po.h-depth);              /* height of the cream's top */
+    var r=(2+228*spread).toFixed(1);
+    po.top.setAttribute("r",r);po.tex.setAttribute("transform",plane(surf));
+    var n=po.rims.length;
+    po.rims.forEach(function(c,k){
+      c.setAttribute("r",r);c.setAttribute("transform",plane(surf+depth*(k+1)/n));
+    });
+    /* once it has filled to the edges, it becomes the finished layer */
+    var swap=smooth((t-0.72)/0.12);
+    /* the layer appears underneath, and the puddle on top fades off it */
+    el.setAttribute("opacity",swap>0?"1":"0");
+    po.tex.parentNode.setAttribute("opacity",(1-swap).toFixed(3));
+    /* the stream: its head falls with gravity, its tail lets go later */
+    var sx=po.x,sy=po.y+(surf-po.y0);
+    var top=sy-1.05*vh*upp;
+    var head=clamp01(t/0.16),tail=clamp01((t-0.62)/0.18);
+    var hy=top+(sy-top)*head*head,ty=top+(sy-top)*tail*tail;
+    if(tail>=1||hy-ty<2){po.stream.setAttribute("d","")}
+    else{
+      var Ls=[],Rs=[],m=32;
+      for(var k=0;k<=m;k++){
+        var yy=ty+(hy-ty)*k/m,f=(yy-top)/(sy-top);
+        var w=(20-7*f)*(1-0.6*tail);
+        if(head<1)w*=Math.min(1,0.55+0.45*Math.sqrt((m-k)/m+0.02)*1.4);
+        var xx=sx+Math.sin(yy/26+t*22)*1.8*(1-f*0.7);
+        Ls.push((xx-w/2).toFixed(1)+","+yy.toFixed(1));
+        Rs.unshift((xx+w/2).toFixed(1)+","+yy.toFixed(1));
+      }
+      po.stream.setAttribute("d","M"+Ls.join(" L")+" Q"+sx.toFixed(1)+","+(hy+5).toFixed(1)+" "+Rs.join(" L")+" Z");
+    }
+    /* as the stream eases off, the cream slumps over the sides */
+    var k2=clamp01((t-0.74)/0.26);
+    setSpill(i,t<0.74?0:t>=1?1:1-Math.exp(-9*k2)+0.35*Math.sin(Math.min(1,k2*1.6)*Math.PI)*Math.exp(-2.5*k2));
+  }
+
   /* none while falling; on contact the cream is pushed out past
      the edge, overshoots a little, then slumps to a gentle spill */
   function spillAt(t){
@@ -318,6 +380,7 @@
          everything, staying on the "in the tub" section */
       layers.forEach(function(el){el.setAttribute("opacity","1");el.removeAttribute("transform")});
       layers.forEach(function(el,i){if(spills[i].length)setSpill(i,1)});
+      pours.forEach(function(po){if(po)po.g.setAttribute("opacity","0")});
       [tubBack,tubFront,cover].forEach(function(el){el.setAttribute("opacity","1");el.removeAttribute("transform")});
       setLabelWrap(1);
       stackWrap.removeAttribute("transform");
@@ -430,8 +493,11 @@
        dropped, ridden up and stopped in the middle */
     for(var i=1;i<4;i++){
       var t=dropPhase(i);
-      impact=Math.max(impact,dropLayer(layers[i],pivots[i],t,i%2? -1:1,vh,upp));
-      if(spills[i].length)setSpill(i,spillAt(t));
+      if(pours[i])pourLayer(i,t,vh,upp);
+      else{
+        impact=Math.max(impact,dropLayer(layers[i],pivots[i],t,i%2? -1:1,vh,upp));
+        if(spills[i].length)setSpill(i,spillAt(t));
+      }
     }
     /* layer 5, the cocoa: no block drops. The sprinkle rains
        down particle by particle, each on its own delay, and
