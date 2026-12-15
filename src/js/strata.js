@@ -289,8 +289,12 @@
        section has scrolled out. */
     /* the finale is taller than the screen; its trigger is still
        the center point of its first screenful coming into view */
-    function centerTrigger(i){return tops[i]+Math.min(heights[i],vh)*0.42-vh}
-    function lenInto(i){return i===0?Math.max(1,tops[0]-introTop):tops[i]-tops[i-1]}
+    /* Each layer section is pinned for a while as you scroll. Its
+       layer drops in as the section arrives and settles, landing
+       by the time the section is in place, and then everything
+       stays still until the section scrolls away and the next
+       one brings the next layer. */
+    function dropPhase(i){return phase(tops[i]-0.12*vh,tops[i]+0.08*vh)}
     function phase(start,end){return clamp01((y-start)/(end-start))}
 
     /* ---- where the whole stack is, beat by beat ----
@@ -313,30 +317,39 @@
        until then the cake holds its final lower stop while the
        tub, cover and label sequence plays around it */
     var finalePinEnd=finaleTop+heights[5]-vh;
-    if(y>=finalePinEnd){
-      /* past that it stays anchored in the last section, above
-         everything, and leaves with it instead of following
-         into the menu or being covered by it, resting at its
-         final lower stop, clear of the text above and below */
-      offset=-(y-finalePinEnd);
-      settle=1;
-    }else{
-      for(var s=1;s<=5;s++){
-        var trig=centerTrigger(s),sLen=lenInto(s),dropDist=0.34*sLen;
-        if(y<trig||y>=trig+0.32*sLen)continue;
-        if(y<trig+0.12*sLen){
-          var dt=(y-trig)/(0.12*sLen);
-          offset=dropDist*Math.pow(dt,1.8);      /* gravity fall, further down */
-          stretch=0.05*Math.sin(dt*Math.PI);     /* stretches mid-fall */
-          air=Math.sin(dt*Math.PI);
-        }else{
-          /* rides up with the section, back to the middle */
-          offset=dropDist*(1-phase(trig+0.12*sLen,trig+0.32*sLen));
-          if(y<trig+0.22*sLen){
-            impact=Math.max(impact,Math.sin((y-trig-0.12*sLen)/(0.10*sLen)*Math.PI));
-          }
-        }
+    if(y>=finalePinEnd)settle=1;
+
+    /* The flow, section by section:
+         1. a layer drops onto the stack in its section
+         2. the stack stays in that section and scrolls with it
+         3. once the next section's landing spot comes into view,
+            the whole stack falls into the next section
+         4. it lands there and rides up with that section
+         5. the next layer drops on top, and so on.
+       anchorOff(i) is where section i's landing spot is, relative
+       to the middle of the screen. The last section is pinned, so
+       there the spot holds still until the section scrolls away. */
+    function anchorOff(i){
+      if(i<5)return tops[i]-y;
+      if(y<tops[5])return tops[5]-y;
+      return y<=finalePinEnd?0:-(y-finalePinEnd);
+    }
+    function fallStart(i){return tops[i+1]-0.70*vh}   /* next landing spot in view */
+    function fallEnd(i){return tops[i+1]-0.22*vh}     /* landed, low in the next section */
+    offset=anchorOff(0);
+    for(var s=0;s<5;s++){
+      if(y<fallStart(s))break;
+      if(y<fallEnd(s)){
+        var y0=fallStart(s),dt=(y-y0)/(fallEnd(s)-y0),
+            from=tops[s]-y0,to=anchorOff(s+1),e=Math.pow(dt,1.8);
+        offset=from+(to-from)*e;                 /* gravity fall */
+        stretch=0.05*Math.sin(dt*Math.PI);       /* stretches mid-fall */
+        air=Math.sin(dt*Math.PI);
+        break;
       }
+      offset=anchorOff(s+1);
+      var land=(y-fallEnd(s))/(0.08*vh);
+      if(land<1)impact=Math.max(impact,Math.sin(land*Math.PI));
     }
 
     /* layer 1: the item in the first section */
@@ -344,21 +357,19 @@
        first layer section, on the same beat as the layers after it;
        until then the slice and its shadow are not shown */
     var t0=introT;
-    if(introSec){var zTrig=centerTrigger(0),zLen=lenInto(0);t0=phase(zTrig+0.34*zLen,zTrig+0.55*zLen)}
+    if(introSec)t0=dropPhase(0);
     impact=Math.max(impact,dropLayer(layers[0],pivots[0],t0,1,vh,upp));
     /* layers 2 to 4: each starts to drop only after its section's
        center area has become visible and the stack below it has
        dropped, ridden up and stopped in the middle */
     for(var i=1;i<4;i++){
-      var iTrig=centerTrigger(i),iLen=lenInto(i);
-      var t=phase(iTrig+0.34*iLen,iTrig+0.55*iLen);
+      var t=dropPhase(i);
       impact=Math.max(impact,dropLayer(layers[i],pivots[i],t,i%2? -1:1,vh,upp));
     }
     /* layer 5, the cocoa: no block drops. The sprinkle rains
        down particle by particle, each on its own delay, and
        settles across the top of the cream */
-    var cTrig=centerTrigger(4),cLen=lenInto(4);
-    var ct=phase(cTrig+0.34*cLen,cTrig+0.55*cLen);
+    var ct=dropPhase(4);
     layers[4].setAttribute("opacity",ct>0?"1":"0");
     layers[4].removeAttribute("transform");
     cocoaBits.forEach(function(p){
@@ -383,11 +394,11 @@
                     the front
        with a short hold between beats, and the finished tub held
        at the end before the section scrolls away. */
-    var fTrig=centerTrigger(5),fLen=lenInto(5);
-    if(y<finalePinEnd)settle=easeOutCubic(phase(fTrig+0.12*fLen,fTrig+0.34*fLen));
+    var settleT=phase(tops[5]-0.22*vh,tops[5]+0.05*vh);
+    if(y<finalePinEnd)settle=easeOutCubic(settleT);
     offset+=finalShift*settle;
     var cakeScale=1+(finalScale-1)*settle;
-    var seqStart=fTrig+0.34*fLen,seqEnd=finalePinEnd-0.08*vh,
+    var seqStart=tops[5]+0.02*vh,seqEnd=finalePinEnd-0.08*vh,
         seqLen=Math.max(1,seqEnd-seqStart);
     function beat(a,b){return clamp01((y-(seqStart+a*seqLen))/((b-a)*seqLen))}
 
@@ -402,7 +413,7 @@
 
     /* beat 2: the layers, held high as they ride in, lower into
        the tub and land with a small bounce */
-    var hover=easeOutCubic(phase(fTrig+0.12*fLen,fTrig+0.34*fLen));
+    var hover=easeOutCubic(settleT);
     var inT=beat(0.22,0.42);
     var stackY=-112*hover*(1-easeOutBounce(inT));
     if(inT>0.8&&inT<1)impact=Math.max(impact,Math.sin((inT-0.8)/0.2*Math.PI)*0.8);

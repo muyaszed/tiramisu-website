@@ -63,6 +63,10 @@
   .j-sec{min-height:100svh;position:relative;display:flex;flex-direction:column;
     justify-content:space-between;overflow:clip;
     padding:104px max(clamp(18px,6vw,84px),calc((100% - 1400px)/2)) 32px}
+  /* layer section content */
+  .j-sec:not(.sec-6){min-height:100svh;padding:0;display:flex}
+  .pin{position:relative;flex:1;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;
+    overflow:clip;padding:104px max(clamp(18px,6vw,84px),calc((100% - 1400px)/2)) 32px}
   .j-word{position:absolute;left:var(--slice-x,50%);top:60%;transform:translate(-50%,-50%);margin:0;
     white-space:nowrap;font-size:clamp(92px,17vw,260px);line-height:.9;opacity:.09;pointer-events:none}
   .j-head{position:relative;z-index:1;max-width:640px}
@@ -121,6 +125,7 @@
     .pill{font-size:11px;padding:6px 11px;letter-spacing:.06em}
     .j-cap{font-size:11px;letter-spacing:.08em;border-radius:14px;line-height:1.4}
     .j-sec{padding-top:92px;padding-bottom:24px}
+    .pin{padding-top:92px;padding-bottom:24px}
     .slice-fixed{width:min(94vw,calc(46svh * 1.545));top:54%}
     .hero .j-bottom{gap:10px}
     .hero-sub{font-size:15px}
