@@ -77,7 +77,7 @@ HB={'base':28,'cream1':33.5,'finger':25,'cream2':38}
 def rows(hu): return int((hu+8+3)*S)
 a,al=wavy(soaked(W,rows(28)),28,hexc('#1c0c04'),wave=False,strength=.4); save('t-base',a,72,al)
 for nm in ('cream1','cream2'):
-    a,al=wavy(cream(W,rows(HB[nm])),HB[nm],hexc('#b98a55'),strength=.45); save('t-'+nm,a,72,al)
+    a,al=wavy(cream(W,rows(HB[nm])),HB[nm],hexc('#b98a55'),strength=0); save('t-'+nm,a,72,al)
 Hu=25; H=rows(Hu); bg=cream(W,H)*0.94; out=bg.copy()
 cr=crumb(W,H); so=soaked(W,H,0.1)
 from PIL import ImageDraw

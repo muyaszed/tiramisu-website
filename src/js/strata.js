@@ -113,6 +113,36 @@
     });
 
   function clamp01(v){return v<0?0:v>1?1:v}
+  /* the soft mascarpone layers spill a little over their sides when
+     they land: each layer's row of cream bulges and drips */
+  var spills=layers.map(function(el){
+    return Array.prototype.slice.call(el.querySelectorAll(".spill")).map(function(g){
+      var clip=document.getElementById(g.getAttribute("data-clip"));
+      var shapes=Array.prototype.slice.call(g.querySelectorAll(".spill-shape"));
+      if(clip)shapes=shapes.concat(Array.prototype.slice.call(clip.querySelectorAll(".spill-shape")));
+      return {el:g,shapes:shapes.map(function(p){return {el:p,y:parseFloat(p.getAttribute("data-y"))||0}})};
+    });
+  });
+  /* only the outline of the spill stretches; the cream texture
+     inside stays put, so it lines up with the layer above it */
+  function setSpill(i,a){
+    spills[i].forEach(function(sp){
+      if(a<0.02){sp.el.setAttribute("opacity","0");return}
+      sp.el.setAttribute("opacity","1");
+      sp.shapes.forEach(function(p){
+        p.el.setAttribute("transform","translate(0 "+p.y+") scale(1 "+a.toFixed(3)+") translate(0 "+(-p.y)+")");
+      });
+    });
+  }
+  /* none while falling; on contact the cream is pushed out past
+     the edge, overshoots a little, then slumps to a gentle spill */
+  function spillAt(t){
+    var F=0.62;
+    if(t<F)return 0;
+    if(t>=1)return 1;
+    var k=(t-F)/(1-F);
+    return 1-Math.exp(-9*k)+0.35*Math.sin(Math.min(1,k*1.6)*Math.PI)*Math.exp(-2.5*k);
+  }
   function easeOutCubic(t){return 1-Math.pow(1-t,3)}
   function easeOutBounce(t){
     var n=7.5625,d=2.75;
@@ -287,6 +317,7 @@
       /* no falling: show the finished slice in its tub, above
          everything, staying on the "in the tub" section */
       layers.forEach(function(el){el.setAttribute("opacity","1");el.removeAttribute("transform")});
+      layers.forEach(function(el,i){if(spills[i].length)setSpill(i,1)});
       [tubBack,tubFront,cover].forEach(function(el){el.setAttribute("opacity","1");el.removeAttribute("transform")});
       setLabelWrap(1);
       stackWrap.removeAttribute("transform");
@@ -400,6 +431,7 @@
     for(var i=1;i<4;i++){
       var t=dropPhase(i);
       impact=Math.max(impact,dropLayer(layers[i],pivots[i],t,i%2? -1:1,vh,upp));
+      if(spills[i].length)setSpill(i,spillAt(t));
     }
     /* layer 5, the cocoa: no block drops. The sprinkle rains
        down particle by particle, each on its own delay, and
