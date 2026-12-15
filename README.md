@@ -1,0 +1,34 @@
+# STRATA · Tiramisu website
+
+Single-page website for STRATA, a tiramisu business (Classic, Pistachio, Matcha and Biscoff; halal and alcohol free).
+
+It is plain HTML, CSS and JavaScript with no framework and no platform-specific code, so it works on any host or ecommerce platform.
+
+## What's in the repo
+
+| Path | What it is |
+| --- | --- |
+| `index.html` | The finished site as **one self-contained file** (styles, script and photos built in). Upload or paste this anywhere. Generated, don't edit by hand. |
+| `src/js/config.js` | **The file you edit**: brand name, currency, flavours, prices, photos, sizes, and how orders are placed. |
+| `src/index.html` | Page markup and text. |
+| `src/css/strata.css` | Styles. |
+| `src/js/strata.js` | Animations and the "Build your box" order builder. |
+| `src/images/` | Product photos. |
+| `build.mjs` | Rebuilds `index.html` from `src/`. |
+| `EMBEDDING.md` | How to put the site on Shopify, WooCommerce, Wix, Squarespace, BigCommerce, or any static host. |
+
+## Editing
+
+1. Change `src/js/config.js` (menu, prices, ordering) or the other files in `src/`.
+2. Preview by opening `src/index.html` in a browser.
+3. Run `node build.mjs` (Node 18 or newer, nothing to install) to regenerate `index.html`.
+
+## How customers order
+
+Set `order.mode` in `src/js/config.js`:
+
+- `"copy"` (default): the button copies the order text so the customer can paste it into a DM.
+- `"link"`: the button sends the customer to your shop's product or cart page for the chosen flavour and size (set `buyUrl` on each flavour). This is how you connect the site to whatever ecommerce platform you use.
+- `"message"`: the button opens WhatsApp, email or similar with the order pre-written (set `messageUrl`).
+
+See `EMBEDDING.md` for example product and cart URLs on each platform.

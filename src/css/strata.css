@@ -1,0 +1,214 @@
+  *{box-sizing:border-box}
+  :root{
+    --espresso:#2b160c; --cocoa:#4a2413; --cream:#f7ecda; --cream2:#efe0c8;
+    --caramel:#c47b3a; --pistachio:#7d9b4e; --matcha:#4c7a2e; --pink:#e8b4a0;
+  }
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Archivo",system-ui,sans-serif;background:var(--cream);color:var(--espresso);overflow-x:clip;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  img{display:block;max-width:100%}
+  a{color:inherit}
+  button{font:inherit;cursor:pointer;min-height:44px}
+  .anton{font-family:"Anton",sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.01em}
+  .hand{font-family:"Caveat",cursive}
+
+  /* ---------- top bar ---------- */
+  .topbar{position:fixed;inset:0 0 auto 0;z-index:50;display:flex;align-items:center;justify-content:space-between;
+    padding:14px clamp(16px,4vw,40px);mix-blend-mode:difference;color:#f7ecda;
+    transition:transform .35s ease,opacity .35s ease,visibility .35s;will-change:transform}
+  /* slides away as soon as scrolling starts in either direction;
+     it only comes back at the very top of the page */
+  .topbar.hidden{transform:translateY(-110%);opacity:0;visibility:hidden;pointer-events:none}
+  .logo{font-family:"Anton",sans-serif;font-size:26px;letter-spacing:.06em;text-decoration:none}
+  .logo span{color:var(--caramel)}
+  .topbar nav{display:flex;gap:6px}
+  .topbar nav a{text-decoration:none;font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;
+    padding:12px 14px;border-radius:999px}
+  .topbar nav a.cta{border:2px solid #f7ecda}
+  @media(max-width:560px){.topbar nav a:not(.cta){display:none}}
+
+  /* ============================================================
+     THE SLICE. One big tiramisu portion, drawn as a graphic
+     long rounded-rectangle tub portion, twice as long as it
+     is deep, seen in isometric view with the long front face,
+     the short end and the top face showing. Thin cream and
+     sponge stripes, a dark cocoa top of sprinkle particles,
+     and at the end a clear container with a white paper
+     sleeve band around its middle.
+     Layer 1 is
+     the item in the first section. The choreography repeats
+     section by section: the stack stays parked in the middle
+     until the next section's center area comes into view, then
+     the whole stack drops down to that section, rides up with
+     it and stops in the middle, and only then, with the stack
+     still, the next layer drops on top. At the end, in the last
+     section, the layers lower into the clear tub, the cover
+     drops on, and the white paper label wraps around it all.
+     ============================================================ */
+  /* z-index above everything else on the page: top bar, section
+     headings, pills, buttons and the menu all pass underneath it */
+  .slice-fixed{position:fixed;z-index:999;left:50%;top:52%;width:min(680px,100vw);
+    aspect-ratio:590/382;transform:translate(-50%,-50%);pointer-events:none;will-change:transform,opacity}
+  .slice-svg{display:block;width:100%;height:100%;overflow:visible}
+  .slice-svg .s-layer,.slice-svg .tub,.slice-svg #cover,.slice-svg #label{will-change:transform,opacity}
+  .slice-svg text{user-select:none}
+
+  /* ---------- journey sections ---------- */
+  .j-sec{min-height:100svh;position:relative;display:flex;flex-direction:column;
+    justify-content:space-between;overflow:clip;
+    padding:104px clamp(18px,6vw,84px) 32px}
+  .j-word{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);margin:0;
+    white-space:nowrap;font-size:clamp(92px,20vw,300px);line-height:.9;opacity:.13;pointer-events:none}
+  .j-head{position:relative;z-index:1;max-width:640px}
+  .j-head .no{font-weight:900;letter-spacing:.25em;font-size:12px;text-transform:uppercase;opacity:.7}
+  .j-head h2{margin:8px 0 10px;font-size:clamp(46px,8vw,104px);line-height:.92}
+  .j-head p{margin:0;font-size:clamp(15px,1.9vw,18px);line-height:1.55;font-weight:500;max-width:34ch}
+  .j-bottom{position:relative;z-index:31;display:flex;justify-content:space-between;
+    align-items:flex-end;gap:14px;flex-wrap:wrap}
+  .j-cap{font-weight:900;letter-spacing:.14em;font-size:12px;text-transform:uppercase;
+    background:rgba(255,248,236,.88);color:var(--espresso);padding:7px 12px;border-radius:999px}
+  .pill-row{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{border:2px solid currentColor;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:900;
+    letter-spacing:.1em;text-transform:uppercase;background:rgba(255,248,236,.85);color:var(--espresso)}
+  .pill b{color:var(--caramel)}
+  .scroll-cue{font-size:11px;font-weight:900;letter-spacing:.3em;text-transform:uppercase;opacity:.65;
+    animation:bob 1.8s ease-in-out infinite;white-space:nowrap}
+  @keyframes bob{50%{transform:translateY(6px)}}
+
+  /* section colours, cream deepening to cocoa, then the dark finale */
+  .sec-1{background:radial-gradient(60% 50% at 50% 42%,#fff6e6 0%,var(--cream) 72%)}
+  .sec-2{background:#f3e2c2}
+  .sec-3{background:#e6c795}
+  .sec-4{background:#f7ecda}
+  .sec-5{background:var(--cocoa);color:var(--cream)}
+  .sec-6{background:var(--espresso);color:var(--cream)}
+  .sec-5 .pill,.sec-6 .pill{background:#f7ecda;color:var(--espresso)}
+  /* sections after the journey sit below the cake in the stack;
+     the cake itself stays anchored in the "in the tub" section
+     (see the scroll code) and leaves with that section */
+  .marquee-wrap,.menu,.fresh,.faq,footer{position:relative;z-index:40}
+
+  /* hero */
+  .hero{align-items:center;text-align:center}
+  .hero-kicker{position:relative;z-index:1;font-weight:900;letter-spacing:.24em;font-size:12px;
+    text-transform:uppercase;color:var(--cocoa);line-height:1.7}
+  .badge-rot{position:absolute;z-index:2;width:118px;height:118px;right:clamp(10px,8vw,140px);top:19%;
+    animation:spinSlow 14s linear infinite}
+  @keyframes spinSlow{to{transform:rotate(360deg)}}
+  .badge-rot text{font-size:12.5px;font-weight:900;letter-spacing:.22em;fill:var(--espresso);text-transform:uppercase}
+  .hero .j-bottom{flex-direction:column;align-items:center;text-align:center;gap:12px}
+  .hero-sub{margin:0;font-size:clamp(15px,2vw,18px);font-weight:500;max-width:56ch}
+  .hero .pill-row{justify-content:center}
+  @media(max-width:640px){
+    .hero-kicker{letter-spacing:.16em;font-size:11px}
+    .badge-rot{width:88px;height:88px;top:15%;right:6px}
+    .j-sec{padding-top:92px;padding-bottom:24px}
+    .slice-fixed{width:100vw;top:54%}
+    .hero .j-bottom{gap:10px}
+    .hero-sub{font-size:15px}
+    .scroll-cue{font-size:10.5px;letter-spacing:.14em}
+    .hero{padding-bottom:18px}
+  }
+
+  /* finale: a taller last section so the closing sequence gets
+     its own scroll, tub first, then the layers in, then the
+     cover, then the label wrapping round. The words stay pinned
+     in view while it plays, and the cake stops clear of them. */
+  .sec-6{min-height:210svh;padding:0}
+  .finale-pin{position:sticky;top:0;min-height:100svh;display:flex;flex-direction:column;
+    justify-content:space-between;overflow:clip;
+    padding:104px clamp(18px,6vw,84px) 32px}
+  @media(max-width:640px){.finale-pin{padding-top:92px;padding-bottom:24px}}
+  .sec-6 .j-head h2 em{font-family:"Caveat",cursive;text-transform:none;color:var(--pink);font-size:1.12em}
+  .finale-cta{display:inline-block;background:var(--caramel);color:#fff;text-decoration:none;
+    font-weight:900;padding:16px 34px;border-radius:999px;font-size:16px}
+  .finale-hours{font-weight:700;line-height:1.6;background:rgba(43,22,12,.6);
+    padding:8px 14px;border-radius:16px}
+
+  /* ---------- marquee ---------- */
+  .marquee-wrap{overflow:clip;padding:14px 0;margin:-14px 0;position:relative;z-index:2}
+  .marquee{background:var(--espresso);color:var(--cream);overflow:clip;padding:14px 0;transform:rotate(-1.2deg) scale(1.02)}
+  .marquee-track{display:flex;gap:0;width:max-content;animation:marq 22s linear infinite}
+  .marquee span{font-family:"Anton",sans-serif;font-size:26px;text-transform:uppercase;padding:0 18px;white-space:nowrap}
+  .marquee i{color:var(--caramel);font-style:normal}
+  @keyframes marq{to{transform:translateX(-50%)}}
+
+  /* ---------- menu / builder ---------- */
+  .menu{padding:clamp(70px,10vw,130px) clamp(18px,6vw,84px);background:linear-gradient(180deg,var(--cream),var(--cream2))}
+  .menu h2{margin:0 0 8px;font-size:clamp(46px,8vw,104px);line-height:.95}
+  .menu .lede{margin:0 0 40px;font-size:17px;max-width:54ch;line-height:1.6}
+  .builder{display:grid;grid-template-columns:1.25fr .85fr;gap:clamp(20px,4vw,48px);align-items:start;max-width:1180px}
+  @media(max-width:860px){.builder{grid-template-columns:1fr}}
+  .flavours{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:520px){.flavours{grid-template-columns:1fr}}
+  .flav{border:2.5px solid transparent;background:#fff8ec;border-radius:22px;overflow:hidden;text-align:left;padding:0;
+    box-shadow:0 14px 34px rgba(43,22,12,.12);transition:.2s;color:var(--espresso)}
+  .flav img{width:100%;height:170px;object-fit:cover}
+  .flav .in{padding:14px 16px 16px}
+  .flav b{font-family:"Anton",sans-serif;font-size:24px;text-transform:uppercase;letter-spacing:.02em}
+  .flav p{margin:4px 0 10px;font-size:14px;line-height:1.45;opacity:.8}
+  .flav .row{display:flex;justify-content:space-between;align-items:center}
+  .flav .price{font-weight:900;font-size:18px}
+  .flav .tag{font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--caramel)}
+  .flav.on{border-color:var(--espresso);transform:translateY(-4px)}
+  .box{background:var(--espresso);color:var(--cream);border-radius:26px;padding:26px;position:sticky;top:84px}
+  @media(max-width:860px){.box{position:static}}
+  .box h3{margin:0 0 4px;font-size:34px}
+  .box .sub{opacity:.75;font-size:14px;margin:0 0 20px}
+  .box label{display:block;font-size:11px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;opacity:.7;margin:18px 0 8px}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg button{border:2px solid rgba(247,236,218,.35);background:transparent;color:var(--cream);border-radius:999px;
+    padding:10px 16px;font-weight:700}
+  .seg button.on{background:var(--cream);color:var(--espresso);border-color:var(--cream)}
+  .qty{display:flex;align-items:center;gap:14px}
+  .qty button{width:48px;height:48px;border-radius:50%;border:2px solid rgba(247,236,218,.4);background:transparent;
+    color:var(--cream);font-size:22px;font-weight:900;line-height:1}
+  .qty output{font-family:"Anton",sans-serif;font-size:30px;min-width:2ch;text-align:center}
+  .total{display:flex;justify-content:space-between;align-items:baseline;border-top:1.5px dashed rgba(247,236,218,.35);
+    margin-top:24px;padding-top:18px}
+  .total .amt{font-family:"Anton",sans-serif;font-size:46px}
+  .copy-btn{width:100%;margin-top:16px;border:0;border-radius:999px;padding:16px;background:var(--caramel);
+    color:#fff;font-weight:900;font-size:16px;letter-spacing:.04em}
+  .copy-btn:active{transform:scale(.98)}
+  .box .note{font-size:13px;opacity:.7;line-height:1.5;margin:12px 0 0}
+  .order-preview{white-space:pre-line;background:rgba(247,236,218,.08);border-radius:14px;padding:14px 16px;
+    font-size:14px;line-height:1.55;margin-top:16px}
+
+  /* ---------- fresh / how ---------- */
+  .fresh{background:var(--pistachio);color:#16240c;padding:clamp(70px,10vw,120px) clamp(18px,6vw,84px)}
+  .fresh h2{margin:0 0 40px;font-size:clamp(44px,7.5vw,96px);line-height:.95}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:1180px}
+  @media(max-width:760px){.steps{grid-template-columns:1fr}}
+  .step{background:#f7ecda;border-radius:24px;padding:26px;box-shadow:0 18px 36px rgba(22,36,12,.2)}
+  .step .n{font-family:"Anton",sans-serif;font-size:52px;color:var(--matcha);line-height:1}
+  .step h3{margin:12px 0 8px;font-size:21px}
+  .step p{margin:0;line-height:1.6;font-size:15.5px}
+  .fresh .facts{display:flex;gap:10px;flex-wrap:wrap;margin-top:34px}
+  .fresh .pill{background:transparent;color:#16240c}
+
+  /* ---------- faq + footer ---------- */
+  .faq{padding:clamp(70px,10vw,120px) max(clamp(18px,6vw,84px),calc((100% - 920px)/2));background:var(--cream)}
+  .faq h2{margin:0 0 30px;font-size:clamp(42px,7vw,84px)}
+  details{border-top:2px solid var(--espresso);padding:6px 0}
+  details:last-of-type{border-bottom:2px solid var(--espresso)}
+  summary{cursor:pointer;font-weight:900;font-size:18px;padding:16px 4px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";font-family:"Anton",sans-serif;font-size:24px;color:var(--caramel)}
+  details[open] summary::after{content:"–"}
+  details p{margin:0 4px 20px;line-height:1.65;max-width:62ch}
+  footer{background:var(--espresso);color:var(--cream);text-align:center;padding:clamp(70px,10vw,120px) 20px 90px;overflow:clip}
+  footer .big{font-size:clamp(56px,13vw,180px);line-height:.9;margin:0}
+  footer .big .outline{color:transparent;-webkit-text-stroke:2.5px var(--cream)}
+  footer p{opacity:.8;line-height:1.6}
+  footer .cta{display:inline-block;margin-top:22px;background:var(--caramel);color:#fff;text-decoration:none;
+    font-weight:900;padding:16px 34px;border-radius:999px;font-size:16px}
+  .finale-note{font-size:clamp(28px,4vw,42px);color:var(--pink);margin:0 0 6px;transform:rotate(-3deg)}
+  .finale-img{width:min(430px,82vw);height:min(330px,62vw);object-fit:cover;object-position:50% 60%;
+    margin:38px auto 0;border-radius:999px 999px 26px 26px;border:4px solid var(--cream);
+    box-shadow:0 34px 70px rgba(0,0,0,.45)}
+  .reveal{opacity:0;transform:translateY(34px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+    .reveal{opacity:1;transform:none}
+  }

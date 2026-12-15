@@ -1,0 +1,476 @@
+(function(){
+  "use strict";
+  var CFG=window.STRATA_CONFIG||{};
+  var FLAVOURS=CFG.flavours, SIZES=CFG.sizes, ORDER=CFG.order||{};
+  var money=function(n){return (CFG.currencySymbol||"£")+n.toFixed(2)};
+  var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* marquee */
+  var words="Classic ✦ Pistachio ✦ Matcha ✦ Biscoff ✦ Fresh daily ✦ Halal ✦ Alcohol free ✦ ";
+  document.getElementById("marqueeTrack").innerHTML="<span>"+words+"</span><span>"+words+"</span>";
+
+  /* ==========================================================
+     THE DROPPING LAYERS, section by section
+     Layer 1 is the item in the first section and drops in on
+     load. Then the same beats repeat for every section, and
+     none of them starts early: the layers only start to drop
+     once the next section's center area is visible, meaning
+     the center point, set a bit lower at 42% down that
+     section, has come into view at the bottom of the screen.
+     From that moment:
+       1. The WHOLE stack drops down to the next section.
+       2. It lands on that section and rides up with it.
+       3. It stops in the middle of the screen and stays still.
+       4. Only then does the next layer drop from the top and
+          land on the parked stack with a squash, just as the
+          section settles into place.
+     The last section is taller, its words pinned, so the closing
+     sequence plays out beat by beat as you scroll through it:
+     the empty tub rises up under the hovering layers, the layers
+     lower into the tub, the clear cover drops in from above,
+     and finally the paper label wraps across the cover and down
+     the front. It all stays settled a bit lower than the middle,
+     in the clear space between the heading text and the hours
+     and button below, scaled to fit that space so it covers
+     neither, and leaves with the section at the end.
+     Everything is tied to scroll position, so scrolling back up
+     plays it in reverse. The slice is an SVG (viewBox 590x382),
+     so fall distances in screen pixels are converted to SVG
+     units with unitsPerPx.
+     ========================================================== */
+  var sliceFixed=document.getElementById("sliceFixed"),
+      stackWrap=document.getElementById("stackWrap"),
+      tubBack=document.getElementById("tubBack"),
+      tubFront=document.getElementById("tubFront"),
+      cover=document.getElementById("cover"),
+      label=document.getElementById("label"),
+      labelTopClip=document.getElementById("labelTopClipPoly"),
+      labelFrontClip=document.getElementById("labelFrontClipPoly"),
+      labelEdge=document.getElementById("labelEdge"),
+      shadow=document.getElementById("sliceShadow"),
+      layers=Array.prototype.slice.call(stackWrap.querySelectorAll(".s-layer")),
+      sections=Array.prototype.slice.call(document.querySelectorAll(".j-sec")),
+      finaleHead=document.querySelector(".sec-6 .j-head"),
+      finaleBottom=document.querySelector(".sec-6 .j-bottom");
+
+  /* the dark cocoa top is sprinkle, not a solid block: thousands
+     of particles scattered over the long rounded-rectangle top
+     (local x along the length, y along the depth, projected the
+     same way the SVG layers are drawn), plus a little dusting
+     caught on the cream just below the top edge */
+  (function(){
+    var seed=20261215;
+    function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+    var cols=["#2b1408","#3a1d0e","#4a2413","#54301a","#241005"];
+    function bit(sx,sy,big){
+      var rx=(big?1.5+rnd()*2.3:0.8+rnd()*1.2).toFixed(1),
+          ry=(big?0.8+rnd()*1.1:0.5+rnd()*0.7).toFixed(1);
+      return '<ellipse class="cocoa-bit" cx="'+sx.toFixed(1)+'" cy="'+sy.toFixed(1)+
+        '" rx="'+rx+'" ry="'+ry+'" fill="'+cols[Math.floor(rnd()*cols.length)]+
+        '" opacity="0" data-o="'+(0.72+rnd()*0.28).toFixed(2)+
+        '" data-delay="'+(rnd()*0.55).toFixed(3)+
+        '" data-fall="'+Math.floor(150+rnd()*140)+
+        '" data-dx="'+(rnd()*14-7).toFixed(1)+
+        '" transform="rotate('+Math.floor(rnd()*180)+' '+sx.toFixed(1)+' '+sy.toFixed(1)+')"/>';
+    }
+    var out=[],placed=0,guard=0;
+    while(placed<2600&&guard<24000){
+      guard++;
+      var x=4+rnd()*332,y=4+rnd()*162;
+      var dx=Math.max(Math.abs(x-170)-132,0),dy=Math.max(Math.abs(y-85)-47,0);
+      if(dx*dx+dy*dy>1444)continue;   /* keep inside the rounded corners */
+      out.push(bit(255+x-y,420-0.270588*(x+y)-118,true));
+      placed++;
+    }
+    for(var i=0;i<170;i++){
+      var ex,ey,ez=102+rnd()*15;
+      if(rnd()<0.72){ex=10+rnd()*320;ey=rnd()*5}
+      else{ex=rnd()*5;ey=10+rnd()*150}
+      out.push(bit(255+ex-ey,420-0.270588*(ex+ey)-ez,false));
+    }
+    document.getElementById("cocoaBits").innerHTML=out.join("");
+  })();
+
+  /* pivot for each layer's tilt and squash: bottom centre */
+  var pivots=layers.map(function(el){
+    var b=el.getBBox();
+    return {x:b.x+b.width/2,y:b.y+b.height};
+  });
+
+  /* the cocoa layer is sprinkle particles, not a block: each
+     particle falls on its own delay and settles on the cream */
+  var cocoaBits=Array.prototype.slice.call(
+    layers[4].querySelectorAll(".cocoa-bit")).map(function(el){
+      return {el:el,
+        baseTransform:el.getAttribute("transform")||"",
+        opacity:parseFloat(el.getAttribute("data-o"))||0.9,
+        delay:parseFloat(el.getAttribute("data-delay"))||0,
+        fall:parseFloat(el.getAttribute("data-fall"))||140,
+        dx:parseFloat(el.getAttribute("data-dx"))||0};
+    });
+
+  function clamp01(v){return v<0?0:v>1?1:v}
+  function easeOutCubic(t){return 1-Math.pow(1-t,3)}
+  function easeOutBounce(t){
+    var n=7.5625,d=2.75;
+    if(t<1/d)return n*t*t;
+    if(t<2/d)return n*(t-=1.5/d)*t+.75;
+    if(t<2.5/d)return n*(t-=2.25/d)*t+.9375;
+    return n*(t-=2.625/d)*t+.984375;
+  }
+  function smooth(t){t=clamp01(t);return t*t*(3-2*t)}
+  /* the label wrapping round: the paper first crosses the cover
+     from its back edge to the front edge, then folds down the
+     front of the tub. Growing the two clip polygons is what
+     shows the wrap; a faint edge line rides the fold. */
+  function setLabelWrap(t){
+    var topT=smooth(t/0.55),frontT=smooth((t-0.45)/0.55);
+    function mix(a,b,k){return (a+(b-a)*k).toFixed(1)}
+    /* top panel, back edge (178,197)-(314,166) to front (376,265)-(512,234) */
+    labelTopClip.setAttribute("points",
+      "178,197 314,166 "+mix(314,512,topT)+","+mix(166,234,topT)+" "+
+      mix(178,376,topT)+","+mix(197,265,topT));
+    /* front panel, top edge (376,250)-(512,219) down to (376,404)-(512,374) */
+    labelFrontClip.setAttribute("points",
+      "376,250 512,219 512,"+mix(219,374,frontT)+" 376,"+mix(250,404,frontT));
+    label.setAttribute("opacity",t>0?"1":"0");
+    if(topT>0&&topT<1){
+      labelEdge.setAttribute("points",
+        mix(189,387,topT)+","+mix(204.3,257.9,topT)+" "+
+        mix(303,501,topT)+","+mix(173.4,227,topT));
+      labelEdge.setAttribute("opacity","1");
+    }else if(frontT>0&&frontT<1){
+      labelEdge.setAttribute("points",
+        "387,"+mix(257.9,395.9,frontT)+" 501,"+mix(227,365,frontT));
+      labelEdge.setAttribute("opacity","1");
+    }else{
+      labelEdge.setAttribute("opacity","0");
+    }
+  }
+  function unitsPerPx(){return 382/Math.max(1,sliceFixed.clientHeight)}
+
+  /* section tops and heights, measured so the drops line up with
+     the sections on any screen size */
+  var tops=[],heights=[],journeyBottom=0;
+  /* Where the finished cake in its tub finally stops: a bit
+     lower than the middle of the screen, centred in the clear
+     space in the last section between the heading text above
+     and the hours and button below, and scaled down if needed
+     to fit that space, so it never covers the text. Measured
+     from the real text positions, so it holds on any screen. */
+  var finalShift=0,finalScale=1;
+  function measure(){
+    tops=sections.map(function(s){return s.offsetTop});
+    heights=sections.map(function(s){return s.offsetHeight});
+    var last=sections[sections.length-1];
+    journeyBottom=last.offsetTop+last.offsetHeight;
+    var gapTop=finaleHead.offsetTop+finaleHead.offsetHeight+12,
+        gapBottom=finaleBottom.offsetTop-12,
+        gapHeight=Math.max(0,gapBottom-gapTop),
+        cakeHeight=Math.max(1,sliceFixed.clientHeight),
+        topStyle=window.getComputedStyle(sliceFixed).top,
+        middle=topStyle.indexOf("%")>-1
+          ?parseFloat(topStyle)/100*window.innerHeight
+          :(parseFloat(topStyle)||window.innerHeight*0.52);
+    finalScale=Math.min(1,Math.max(0.58,gapHeight/cakeHeight));
+    finalShift=(gapTop+gapBottom)/2-middle;
+  }
+
+  /* layer 1 drops in once when the page first opens */
+  var introT=(reduced||window.scrollY>10)?1:0,introStart=null;
+  function introStep(now){
+    if(introStart===null)introStart=now;
+    introT=clamp01((now-introStart)/950);
+    update();
+    if(introT<1)requestAnimationFrame(introStep);
+  }
+
+  function dropLayer(el,pivot,t,dir,vh,upp){
+    /* fall fast for the first 80%, then land with a squash */
+    var fall=clamp01(t/0.8);
+    var e=Math.pow(fall,1.7);               /* gravity: slow start, fast landing */
+    var y=(1-e)*-0.92*vh*upp;
+    var rot=(1-e)*dir*6;
+    var sx=1,sy=1;
+    if(t>0.8&&t<1){
+      var k=Math.sin((t-0.8)/0.2*Math.PI);
+      sy=1-0.16*k;sx=1+0.07*k;
+    }
+    el.setAttribute("opacity",t>0?"1":"0");
+    el.setAttribute("transform",
+      "translate(0 "+y.toFixed(1)+") translate("+pivot.x.toFixed(1)+" "+pivot.y.toFixed(1)+")"+
+      " rotate("+rot.toFixed(2)+") scale("+sx.toFixed(3)+" "+sy.toFixed(3)+")"+
+      " translate("+(-pivot.x).toFixed(1)+" "+(-pivot.y).toFixed(1)+")");
+    /* how hard this layer is hitting the stack right now */
+    return (t>0.8&&t<1)?Math.sin((t-0.8)/0.2*Math.PI):0;
+  }
+
+  function update(){
+    var vh=window.innerHeight,y=window.scrollY;
+    if(reduced){
+      /* no falling: show the finished slice in its tub, above
+         everything, staying on the "in the tub" section */
+      layers.forEach(function(el){el.setAttribute("opacity","1");el.removeAttribute("transform")});
+      [tubBack,tubFront,cover].forEach(function(el){el.setAttribute("opacity","1");el.removeAttribute("transform")});
+      setLabelWrap(1);
+      stackWrap.removeAttribute("transform");
+      cocoaBits.forEach(function(p){
+        p.el.setAttribute("opacity",p.opacity);
+        if(p.baseTransform)p.el.setAttribute("transform",p.baseTransform);
+        else p.el.removeAttribute("transform");
+      });
+      shadow.setAttribute("opacity","1");shadow.removeAttribute("transform");
+      sliceFixed.style.opacity="1";
+      sliceFixed.style.visibility="visible";
+      var pinEnd0=tops[5]!==undefined?tops[5]+heights[5]-vh:0;
+      var stayY0=(y>pinEnd0?-(y-pinEnd0):0)+finalShift;
+      sliceFixed.style.transform="translate(-50%,-50%) translateY("+stayY0+"px) scale("+finalScale+")";
+      return;
+    }
+
+    var upp=unitsPerPx(),impact=0,finaleTop=tops[5];
+    /* The trigger for every drop into section i: the scroll
+       position where that section's center point, set a bit
+       lower at 42% down the section, first becomes visible at
+       the bottom of the screen. Before that scroll position
+       the layers do not move at all, however far the old
+       section has scrolled out. */
+    /* the finale is taller than the screen; its trigger is still
+       the center point of its first screenful coming into view */
+    function centerTrigger(i){return tops[i]+Math.min(heights[i],vh)*0.42-vh}
+    function lenInto(i){return tops[i]-tops[i-1]}
+    function phase(start,end){return clamp01((y-start)/(end-start))}
+
+    /* ---- where the whole stack is, beat by beat ----
+       Distances are in units of the scroll length between the
+       two sections (len), counted from the trigger T above:
+       before T     parked in the middle, next section's center
+                    area not visible yet, nothing drops
+       T to T+0.12  the whole stack drops down, a good way into
+                    the next section
+       T+0.12-0.32  it has landed on the next section and rides
+                    up with it
+       T+0.32-0.34  it stops in the middle and stays still
+       T+0.34-0.55  the next layer drops onto the still stack,
+                    a bit sooner than before,
+                    landing just as the section settles in
+       after that   hold, parked, until the following section's
+                    center area becomes visible               */
+    var offset=0,stretch=0,air=0,settle=0;
+    /* where the pinned finale words start scrolling away again;
+       until then the cake holds its final lower stop while the
+       tub, cover and label sequence plays around it */
+    var finalePinEnd=finaleTop+heights[5]-vh;
+    if(y>=finalePinEnd){
+      /* past that it stays anchored in the last section, above
+         everything, and leaves with it instead of following
+         into the menu or being covered by it, resting at its
+         final lower stop, clear of the text above and below */
+      offset=-(y-finalePinEnd);
+      settle=1;
+    }else{
+      for(var s=1;s<=5;s++){
+        var trig=centerTrigger(s),sLen=lenInto(s),dropDist=0.34*sLen;
+        if(y<trig||y>=trig+0.32*sLen)continue;
+        if(y<trig+0.12*sLen){
+          var dt=(y-trig)/(0.12*sLen);
+          offset=dropDist*Math.pow(dt,1.8);      /* gravity fall, further down */
+          stretch=0.05*Math.sin(dt*Math.PI);     /* stretches mid-fall */
+          air=Math.sin(dt*Math.PI);
+        }else{
+          /* rides up with the section, back to the middle */
+          offset=dropDist*(1-phase(trig+0.12*sLen,trig+0.32*sLen));
+          if(y<trig+0.22*sLen){
+            impact=Math.max(impact,Math.sin((y-trig-0.12*sLen)/(0.10*sLen)*Math.PI));
+          }
+        }
+      }
+    }
+
+    /* layer 1: the item in the first section */
+    impact=Math.max(impact,dropLayer(layers[0],pivots[0],introT,1,vh,upp));
+    /* layers 2 to 4: each starts to drop only after its section's
+       center area has become visible and the stack below it has
+       dropped, ridden up and stopped in the middle */
+    for(var i=1;i<4;i++){
+      var iTrig=centerTrigger(i),iLen=lenInto(i);
+      var t=phase(iTrig+0.34*iLen,iTrig+0.55*iLen);
+      impact=Math.max(impact,dropLayer(layers[i],pivots[i],t,i%2? -1:1,vh,upp));
+    }
+    /* layer 5, the cocoa: no block drops. The sprinkle rains
+       down particle by particle, each on its own delay, and
+       settles across the top of the cream */
+    var cTrig=centerTrigger(4),cLen=lenInto(4);
+    var ct=phase(cTrig+0.34*cLen,cTrig+0.55*cLen);
+    layers[4].setAttribute("opacity",ct>0?"1":"0");
+    layers[4].removeAttribute("transform");
+    cocoaBits.forEach(function(p){
+      var lt=clamp01((ct-p.delay)/(1-p.delay));
+      var e=Math.pow(lt,1.6);                 /* gravity per particle */
+      var py=(1-e)*-p.fall,px=(1-e)*p.dx;
+      p.el.setAttribute("opacity",(lt<=0?0:Math.min(1,lt*3.5)*p.opacity).toFixed(3));
+      p.el.setAttribute("transform",
+        "translate("+px.toFixed(1)+" "+py.toFixed(1)+") "+p.baseTransform);
+    });
+    if(ct>0.82&&ct<1)impact=Math.max(impact,Math.sin((ct-0.82)/0.18*Math.PI)*0.5);
+
+    /* last section, beat by beat. Once its center area is visible
+       the stack drops in, stops, and hovers a little high while
+       it settles to its final lower stop, clear of the text,
+       shrinking to fit if it must. Then, through the pinned
+       scroll of the taller section:
+         0.00-0.20  the empty tub rises up under the layers
+         0.22-0.42  the layers lower into the tub and settle
+         0.50-0.70  the clear cover drops in from above
+         0.76-0.94  the label wraps across the cover, then down
+                    the front
+       with a short hold between beats, and the finished tub held
+       at the end before the section scrolls away. */
+    var fTrig=centerTrigger(5),fLen=lenInto(5);
+    if(y<finalePinEnd)settle=easeOutCubic(phase(fTrig+0.12*fLen,fTrig+0.34*fLen));
+    offset+=finalShift*settle;
+    var cakeScale=1+(finalScale-1)*settle;
+    var seqStart=fTrig+0.34*fLen,seqEnd=finalePinEnd-0.08*vh,
+        seqLen=Math.max(1,seqEnd-seqStart);
+    function beat(a,b){return clamp01((y-(seqStart+a*seqLen))/((b-a)*seqLen))}
+
+    /* beat 1: the empty tub rises in under the hovering layers */
+    var tubT=beat(0,0.20);
+    var tubY=(1-easeOutCubic(tubT))*0.66*vh*upp;
+    var tubOpacity=tubT<=0?0:Math.min(1,tubT*3);
+    [tubBack,tubFront].forEach(function(el){
+      el.setAttribute("opacity",tubOpacity.toFixed(3));
+      el.setAttribute("transform","translate(0 "+tubY.toFixed(1)+")");
+    });
+
+    /* beat 2: the layers, held high as they ride in, lower into
+       the tub and land with a small bounce */
+    var hover=easeOutCubic(phase(fTrig+0.12*fLen,fTrig+0.34*fLen));
+    var inT=beat(0.22,0.42);
+    var stackY=-112*hover*(1-easeOutBounce(inT));
+    if(inT>0.8&&inT<1)impact=Math.max(impact,Math.sin((inT-0.8)/0.2*Math.PI)*0.8);
+
+    /* beat 3: the cover comes in from above, straightening as it
+       drops onto the rim */
+    var coverT=beat(0.50,0.70),coverE=easeOutCubic(coverT);
+    cover.setAttribute("opacity",(coverT<=0?0:Math.min(1,coverT*4)).toFixed(3));
+    cover.setAttribute("transform",
+      "translate(0 "+((1-coverE)*-300).toFixed(1)+")"+
+      " rotate("+((1-coverE)*-5).toFixed(2)+" 340 220)");
+    if(coverT>0.86&&coverT<1)impact=Math.max(impact,Math.sin((coverT-0.86)/0.14*Math.PI)*0.35);
+
+    /* beat 4: finally the label wraps around */
+    setLabelWrap(beat(0.76,0.94));
+
+    var scaleY=(1+stretch)*(1-0.045*impact);   /* stretch falling, squash landing */
+    var scaleX=(1-0.4*stretch)*(1+0.02*impact);
+    stackWrap.setAttribute("transform",
+      "translate(0 "+stackY.toFixed(1)+") translate(354 436)"+
+      " scale("+scaleX.toFixed(4)+" "+scaleY.toFixed(4)+") translate(-354 -436)");
+    /* shadow lightens while the layers hover, deepens as they land */
+    var landed=Math.max(inT,1-hover);
+    shadow.setAttribute("opacity",((0.38+0.62*landed)*(1-0.3*air)).toFixed(3));
+    shadow.setAttribute("transform",
+      "translate(354 454) scale("+((0.78+0.22*landed)*(1-0.1*air)).toFixed(3)+" 1) translate(-354 -454)");
+
+    sliceFixed.style.opacity="1";
+    sliceFixed.style.visibility="visible";
+    sliceFixed.style.transform="translate(-50%,-50%) translateY("+offset.toFixed(1)+"px) scale("+cakeScale.toFixed(4)+")";
+  }
+  var ticking=false;
+  function onScroll(){
+    if(ticking)return;ticking=true;
+    requestAnimationFrame(function(){ticking=false;update()});
+  }
+  window.addEventListener("scroll",onScroll,{passive:true});
+
+  /* header bar: hidden whenever the page is scrolled, in either
+     direction, and only shown again at the very top */
+  var topbar=document.querySelector(".topbar");
+  function updateTopbar(){
+    topbar.classList.toggle("hidden",window.scrollY>4);
+  }
+  updateTopbar();
+  window.addEventListener("scroll",updateTopbar,{passive:true});
+
+  window.addEventListener("resize",function(){measure();onScroll()});
+  window.addEventListener("load",function(){measure();update()});
+  measure();update();
+  if(introT<1)requestAnimationFrame(introStep);
+
+  /* ---------- menu builder ---------- */
+  var sel={flavour:0,size:0,qty:1};
+  var grid=document.getElementById("flavourGrid");
+  FLAVOURS.forEach(function(f,i){
+    var b=document.createElement("button");
+    b.className="flav"+(i===0?" on":"");
+    b.setAttribute("aria-pressed",i===0?"true":"false");
+    b.innerHTML='<img src="'+f.img+'" alt="'+f.alt+'"><div class="in"><b>'+f.name+'</b>'+
+      '<p>'+f.text+'</p><div class="row"><span class="tag">'+f.tag+'</span>'+
+      '<span class="price">'+money(f.price)+'</span></div></div>';
+    b.addEventListener("click",function(){sel.flavour=i;render()});
+    grid.appendChild(b);
+  });
+  var sizeSeg=document.getElementById("sizeSeg");
+  SIZES.forEach(function(s,i){
+    var b=document.createElement("button");
+    b.textContent=s.name;
+    b.addEventListener("click",function(){sel.size=i;render()});
+    sizeSeg.appendChild(b);
+  });
+  document.getElementById("qtyMinus").addEventListener("click",function(){sel.qty=Math.max(1,sel.qty-1);render()});
+  document.getElementById("qtyPlus").addEventListener("click",function(){sel.qty=Math.min(20,sel.qty+1);render()});
+  function orderText(){
+    var f=FLAVOURS[sel.flavour],s=SIZES[sel.size];
+    var total=f.price*s.mult*sel.qty;
+    return "Hi "+(CFG.brand||"STRATA")+"! I would like to order:\n"+
+      sel.qty+" x "+f.name+" tiramisu ("+s.name+", "+s.note+")\n"+
+      "Total: "+money(total)+"\n"+
+      "Collection day and time: ";
+  }
+  function render(){
+    var f=FLAVOURS[sel.flavour],s=SIZES[sel.size];
+    grid.querySelectorAll(".flav").forEach(function(el,i){
+      el.classList.toggle("on",i===sel.flavour);
+      el.setAttribute("aria-pressed",i===sel.flavour?"true":"false");
+    });
+    sizeSeg.querySelectorAll("button").forEach(function(el,i){el.classList.toggle("on",i===sel.size)});
+    document.getElementById("boxFlavour").textContent=f.name+", "+f.tag.toLowerCase();
+    document.getElementById("qtyOut").textContent=sel.qty;
+    document.getElementById("totalAmt").textContent=money(f.price*s.mult*sel.qty);
+    document.getElementById("orderPreview").textContent=orderText();
+  }
+  render();
+  var copyBtn=document.getElementById("copyBtn");
+  var mode=ORDER.mode||"copy";
+  var LABELS={copy:"Copy my order",link:"Order now",message:"Send my order"};
+  var orderLabel=ORDER.buttonLabel||LABELS[mode]||LABELS.copy;
+  copyBtn.textContent=orderLabel;
+  function buyUrl(){
+    var f=FLAVOURS[sel.flavour],s=SIZES[sel.size],u=f.buyUrl;
+    if(u&&typeof u==="object")u=u[s.name];
+    return u?String(u).replace(/\{qty\}/g,sel.qty):"";
+  }
+  copyBtn.addEventListener("click",function(){
+    if(mode==="link"&&buyUrl()){window.open(buyUrl(),"_top");return}
+    if(mode==="message"&&ORDER.messageUrl){
+      window.open(ORDER.messageUrl.replace(/\{text\}/g,encodeURIComponent(orderText())),"_blank","noopener");return}
+    var done=function(){copyBtn.textContent="Copied, now paste it in a DM ✓";
+      setTimeout(function(){copyBtn.textContent=orderLabel},2600)};
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(orderText()).then(done,function(){fallback()});
+    }else{fallback()}
+    function fallback(){
+      var ta=document.createElement("textarea");
+      ta.value=orderText();document.body.appendChild(ta);ta.select();
+      try{document.execCommand("copy");done()}catch(e){copyBtn.textContent="Select the text above to copy"}
+      document.body.removeChild(ta);
+    }
+  });
+
+  /* reveal */
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}});
+  },{threshold:.15});
+  document.querySelectorAll(".reveal").forEach(function(el){io.observe(el)});
+})();
