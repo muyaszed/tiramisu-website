@@ -451,7 +451,7 @@
 <!-- MENU / BUILDER -->
 <section class="menu" id="menu">
   <h2 class="anton reveal">Build your box</h2>
-  <p class="lede reveal">Pick a flavour, pick a size, copy your order and send it to us by DM. We make it fresh, you collect it cold, everyone is happy.</p>
+  <p class="lede reveal" id="menuLede">Pick a flavour, pick a size, copy your order and send it to us by DM. We make it fresh, you collect it cold, everyone is happy.</p>
   <div class="builder">
     <div class="flavours" id="flavourGrid"></div>
     <aside class="box" aria-label="Your order">
@@ -467,8 +467,21 @@
       </div>
       <div class="order-preview" id="orderPreview"></div>
       <div class="total"><span>Total</span><span class="amt" id="totalAmt">£7.50</span></div>
+      <form class="details" id="orderForm" hidden novalidate>
+        <label for="oName">Your name</label>
+        <input id="oName" name="name" autocomplete="name" maxlength="80" required>
+        <label for="oContact">Phone or email</label>
+        <input id="oContact" name="contact" autocomplete="tel" maxlength="120" required>
+        <label for="oWhen">Collection day and time</label>
+        <input id="oWhen" name="collection" placeholder="e.g. Sat 20 Dec, 2pm" maxlength="120" required>
+        <label for="oNotes">Notes <span class="opt">optional</span></label>
+        <input id="oNotes" name="notes" placeholder="Allergies, a message for the box…" maxlength="300">
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="form-msg" id="orderMsg" role="alert"></p>
+      </form>
+      <div class="thanks" id="orderThanks" hidden role="status"></div>
       <button class="copy-btn" id="copyBtn">Copy my order</button>
-      <p class="note">Paste it into a DM to order. Gluten free needs 24 hours notice.</p>
+      <p class="note" id="orderNote">Paste it into a DM to order. Gluten free needs 24 hours notice.</p>
     </aside>
   </div>
 </section>
