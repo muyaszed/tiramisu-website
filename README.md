@@ -15,6 +15,7 @@ It is plain HTML, CSS and JavaScript with no framework and no platform-specific 
 | `src/js/strata.js` | Animations and the "Build your box" order builder. |
 | `src/images/` | Product photos. |
 | `build.mjs` | Rebuilds `index.html` from `src/`. |
+| `google-sheet/` | Script and setup steps for receiving orders in your own Google Sheet. |
 | `EMBEDDING.md` | How to put the site on Shopify, WooCommerce, Wix, Squarespace, BigCommerce, or any static host. |
 
 ## Editing
@@ -27,7 +28,8 @@ It is plain HTML, CSS and JavaScript with no framework and no platform-specific 
 
 Set `order.mode` in `src/js/config.js`:
 
-- `"copy"` (default): the button copies the order text so the customer can paste it into a DM.
+- `"sheet"` (set now): customers add their name, contact and collection time on the page, and the order goes straight into your Google Sheet, with an email to you. Follow `google-sheet/SETUP.md`, then paste the web app URL into `sheetUrl`. Until `sheetUrl` is filled in, the button behaves like `"copy"`.
+- `"copy"`: the button copies the order text so the customer can paste it into a DM.
 - `"link"`: the button sends the customer to your shop's product or cart page for the chosen flavour and size (set `buyUrl` on each flavour). This is how you connect the site to whatever ecommerce platform you use.
 - `"message"`: the button opens WhatsApp, email or similar with the order pre-written (set `messageUrl`).
 

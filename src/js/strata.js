@@ -661,6 +661,8 @@
 
   /* ---------- menu builder ---------- */
   var sel={flavour:0,size:0,qty:1};
+  var mode=ORDER.mode||"copy";
+  if(mode==="sheet"&&!ORDER.sheetUrl)mode="copy";   /* no Sheet connected yet */
   var grid=document.getElementById("flavourGrid");
   FLAVOURS.forEach(function(f,i){
     var b=document.createElement("button");
@@ -699,12 +701,12 @@
     document.getElementById("boxFlavour").textContent=f.name+", "+f.tag.toLowerCase();
     document.getElementById("qtyOut").textContent=sel.qty;
     document.getElementById("totalAmt").textContent=money(f.price*s.mult*sel.qty);
-    document.getElementById("orderPreview").textContent=orderText();
+    document.getElementById("orderPreview").textContent=mode==="sheet"?
+      sel.qty+" x "+f.name+" tiramisu ("+s.name+", "+s.note+")":orderText();
   }
   render();
   var copyBtn=document.getElementById("copyBtn");
-  var mode=ORDER.mode||"copy";
-  var LABELS={copy:"Copy my order",link:"Order now",message:"Send my order"};
+  var LABELS={copy:"Copy my order",link:"Order now",message:"Send my order",sheet:"Order now"};
   var orderLabel=ORDER.buttonLabel||LABELS[mode]||LABELS.copy;
   copyBtn.textContent=orderLabel;
   function buyUrl(){
@@ -712,22 +714,85 @@
     if(u&&typeof u==="object")u=u[s.name];
     return u?String(u).replace(/\{qty\}/g,sel.qty):"";
   }
-  copyBtn.addEventListener("click",function(){
-    if(mode==="link"&&buyUrl()){window.open(buyUrl(),"_top");return}
-    if(mode==="message"&&ORDER.messageUrl){
-      window.open(ORDER.messageUrl.replace(/\{text\}/g,encodeURIComponent(orderText())),"_blank","noopener");return}
-    var done=function(){copyBtn.textContent="Copied, now paste it in a DM ✓";
-      setTimeout(function(){copyBtn.textContent=orderLabel},2600)};
+  function copyText(text,done,failed){
     if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(orderText()).then(done,function(){fallback()});
+      navigator.clipboard.writeText(text).then(done,function(){fallback()});
     }else{fallback()}
     function fallback(){
       var ta=document.createElement("textarea");
-      ta.value=orderText();document.body.appendChild(ta);ta.select();
-      try{document.execCommand("copy");done()}catch(e){copyBtn.textContent="Select the text above to copy"}
+      ta.value=text;document.body.appendChild(ta);ta.select();
+      try{document.execCommand("copy");done()}catch(e){failed()}
       document.body.removeChild(ta);
     }
+  }
+  copyBtn.addEventListener("click",function(){
+    if(mode==="sheet"){sheetClick();return}
+    if(mode==="link"&&buyUrl()){window.open(buyUrl(),"_top");return}
+    if(mode==="message"&&ORDER.messageUrl){
+      window.open(ORDER.messageUrl.replace(/\{text\}/g,encodeURIComponent(orderText())),"_blank","noopener");return}
+    copyText(orderText(),function(){copyBtn.textContent="Copied, now paste it in a DM ✓";
+      setTimeout(function(){copyBtn.textContent=orderLabel},2600)},
+      function(){copyBtn.textContent="Select the text above to copy"});
   });
+
+  /* ---------- order straight to a Google Sheet (order.mode "sheet") ---------- */
+  var form=document.getElementById("orderForm"),thanks=document.getElementById("orderThanks"),
+      formMsg=document.getElementById("orderMsg"),sending=false;
+  if(mode==="sheet"){
+    document.getElementById("menuLede").textContent="Pick a flavour, pick a size, and send us your order. We make it fresh, you collect it cold, everyone is happy.";
+    document.getElementById("orderNote").textContent="We will message you to confirm. Gluten free needs 24 hours notice.";
+    form.addEventListener("submit",function(e){e.preventDefault();sheetClick()});
+  }
+  function field(n){return form.elements[n]}
+  function sheetClick(){
+    if(sending)return;
+    if(!thanks.hidden){                       /* "Order something else" */
+      thanks.hidden=true;form.hidden=false;copyBtn.textContent="Place order";field("collection").focus();return}
+    if(form.hidden){form.hidden=false;copyBtn.textContent="Place order";field("name").focus();return}
+    var missing=null;
+    ["name","contact","collection"].forEach(function(n){
+      var el=field(n),bad=!el.value.trim();el.classList.toggle("bad",bad);
+      if(bad&&!missing)missing=el;
+    });
+    if(missing){formMsg.textContent="Please add your name, a phone number or email, and when you will collect.";missing.focus();return}
+    formMsg.textContent="";
+    var f=FLAVOURS[sel.flavour],s=SIZES[sel.size];
+    var data={
+      id:"ST-"+Math.random().toString(36).slice(2,7).toUpperCase(),
+      flavour:f.name,size:s.name+" ("+s.note+")",quantity:sel.qty,total:money(f.price*s.mult*sel.qty),
+      name:field("name").value.trim(),contact:field("contact").value.trim(),
+      collection:field("collection").value.trim(),notes:field("notes").value.trim(),
+      website:field("website").value
+    };
+    sending=true;copyBtn.disabled=true;copyBtn.textContent="Sending…";
+    var body=function(){return new URLSearchParams(data)};
+    fetch(ORDER.sheetUrl,{method:"POST",body:body()})
+      .then(function(r){return r.json()})
+      .then(function(j){if(j&&j.ok)ok();else failed()},
+        function(){
+          /* The answer could not be read (a browser or network quirk). Send again without
+             reading it; the Sheet ignores a second copy of the same order number. */
+          return fetch(ORDER.sheetUrl,{method:"POST",mode:"no-cors",body:body()}).then(ok,failed);
+        });
+    function ok(){
+      sending=false;copyBtn.disabled=false;
+      form.hidden=true;field("notes").value="";
+      thanks.innerHTML="";
+      var h=document.createElement("b");h.textContent="Thank you, "+data.name.split(" ")[0]+"!";
+      var p=document.createElement("span");
+      p.textContent="Order "+data.id+" is in: "+data.quantity+" x "+data.flavour+", "+data.total+
+        ". We will message you on "+data.contact+" to confirm.";
+      thanks.appendChild(h);thanks.appendChild(p);thanks.hidden=false;
+      copyBtn.textContent="Order something else";
+    }
+    function failed(){
+      sending=false;copyBtn.disabled=false;copyBtn.textContent="Place order";
+      var text=orderText()+data.collection+"\nName: "+data.name+"\nContact: "+data.contact+
+        (data.notes?"\nNotes: "+data.notes:"");
+      copyText(text,function(){formMsg.textContent="Sorry, that did not go through. Your order is copied, so you can paste it into a DM to us instead."},
+        function(){formMsg.textContent="Sorry, that did not go through. Please try again, or send us your order by DM."});
+    }
+  }
 
   /* reveal */
   var io=new IntersectionObserver(function(es){
