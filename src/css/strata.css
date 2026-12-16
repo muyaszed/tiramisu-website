@@ -24,7 +24,7 @@
   .topbar.hidden{transform:translateY(-110%);opacity:0;visibility:hidden;pointer-events:none}
   .topbar.solid{color:#f7ecda;background:rgba(43,22,12,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .logo{display:inline-flex;text-decoration:none;color:inherit;border-radius:10px}
-  /* the STAKT logo: tiramisu layers in a box, cream letters with a dark
+  /* the Tiermisu logo: tiramisu layers in a box, cream letters with a dark
      outline. The box edge follows the text colour (currentColor) */
   .logo-mark{display:block;height:40px;width:auto}
   @media(max-width:560px){.logo-mark{height:34px}}
