@@ -797,6 +797,39 @@
     }
   }
 
+  /* ---------- newsletter signup ---------- */
+  (function(){
+    var NEWS=window.STRATA_CONFIG.newsletter||{};
+    var nf=document.getElementById("newsForm");
+    if(!nf||!NEWS.formUrl)return;               /* not set up yet: keep it hidden */
+    var email=document.getElementById("nEmail"),btn=document.getElementById("newsBtn"),
+        msg=document.getElementById("newsMsg"),busy=false;
+    nf.action=NEWS.formUrl;
+    if(NEWS.heading)document.getElementById("newsHead").textContent=NEWS.heading;
+    nf.hidden=false;
+    nf.addEventListener("submit",function(e){
+      e.preventDefault();
+      if(busy)return;
+      var v=email.value.trim();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){
+        email.classList.add("bad");msg.textContent="That email does not look quite right.";email.focus();return}
+      email.classList.remove("bad");
+      var data=new URLSearchParams(NEWS.extraFields||{});
+      data.set(NEWS.emailField||"email",v);
+      busy=true;btn.disabled=true;btn.textContent="Sending…";
+      /* no-cors: the provider gets the email, we just cannot read its answer */
+      fetch(NEWS.formUrl,{method:"POST",mode:"no-cors",body:data})
+        .then(function(){
+          nf.classList.add("done");email.value="";
+          msg.textContent=NEWS.thanks||"Thank you, you are on the list.";
+          btn.textContent="You are in";
+        },function(){
+          busy=false;btn.disabled=false;btn.textContent="Keep me posted";
+          msg.textContent="Sorry, that did not go through. Please try again in a moment.";
+        });
+    });
+  })();
+
   /* reveal */
   var io=new IntersectionObserver(function(es){
     es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}});

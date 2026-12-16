@@ -296,3 +296,25 @@
   .thanks{margin-top:16px;padding:16px;border-radius:14px;background:rgba(247,236,218,.12);line-height:1.5}
   .thanks b{display:block;font-family:"Anton",sans-serif;font-weight:400;font-size:26px;margin-bottom:4px}
   .copy-btn[disabled]{opacity:.7;cursor:progress}
+
+  /* newsletter signup in the footer */
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .news{max-width:520px;margin:70px auto 0}
+  .news h3{margin:0 0 16px;font-size:clamp(22px,3.2vw,30px);line-height:1.05}
+  .news-row{display:flex;gap:8px;padding:6px;border-radius:999px;background:rgba(247,236,218,.08);
+    border:1.5px solid rgba(247,236,218,.3);transition:border-color .2s}
+  .news-row:focus-within{border-color:var(--cream)}
+  .news input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--cream);background:none;border:0;padding:0 14px}
+  .news input:focus{outline:none}
+  .news input::placeholder{color:rgba(247,236,218,.45)}
+  .news input.bad{color:#f6b896}
+  .news button{flex:none;border:0;border-radius:999px;background:var(--caramel);color:#fff;font-weight:900;padding:0 22px;
+    transition:background-color .2s}
+  .news button:hover{background:#a9622a}
+  .news button[disabled]{cursor:default}
+  footer .news-msg{margin:12px 0 0;font-size:13px;opacity:.65}
+  .news.done .news-msg{opacity:1;color:var(--pink)}
+  @media(max-width:420px){
+    .news-row{flex-direction:column;border-radius:22px}
+    .news input{padding:10px 14px}
+  }
