@@ -158,9 +158,13 @@
     padding:8px 14px;border-radius:16px}
 
   /* ---------- marquee ---------- */
-  .marquee-wrap{overflow:clip;padding:14px 0;margin:-14px 0;position:relative;z-index:2}
+  /* the band is tilted, so on wide screens its ends rise and dip past
+     the sections it sits between: the wrap behind it carries on the
+     colour of each neighbour so no gap shows at either end */
+  .marquee-wrap{overflow:clip;padding:calc(14px + 1.3vw) 0;margin:-14px 0;position:relative;z-index:2;
+    background:linear-gradient(var(--espresso) 50%,var(--cream) 50%)}
   .marquee{background:var(--espresso);color:var(--cream);overflow:clip;padding:14px 0;transform:rotate(-1.2deg) scale(1.02)}
-  .marquee-track{display:flex;gap:0;width:max-content;animation:marq 22s linear infinite}
+  .marquee-track{display:flex;gap:0;width:max-content;animation:marq 88s linear infinite}
   .marquee span{font-family:"Anton",sans-serif;font-size:26px;text-transform:uppercase;padding:0 18px;white-space:nowrap}
   .marquee i{color:var(--caramel);font-style:normal}
   @keyframes marq{to{transform:translateX(-50%)}}

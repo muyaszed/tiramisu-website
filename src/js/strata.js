@@ -9,7 +9,10 @@
   /* marquee: built from the flavours in config.js */
   var words=(FLAVOURS||[]).map(function(f){return f.name+" ✦ "}).join("")+"Fresh daily ✦ Halal ✦ Alcohol free ✦ ";
   Array.prototype.forEach.call(document.querySelectorAll(".brand-name"),function(el){if(CFG.brand)el.textContent=CFG.brand});
-  document.getElementById("marqueeTrack").innerHTML="<span>"+words+"</span><span>"+words+"</span>";
+  /* each half of the track repeats the words enough times to be wider
+     than any screen, so the band never shows an empty stretch */
+  var half=new Array(5).join("<span>"+words+"</span>");
+  document.getElementById("marqueeTrack").innerHTML=half+half;
 
   /* ==========================================================
      THE DROPPING LAYERS, section by section
