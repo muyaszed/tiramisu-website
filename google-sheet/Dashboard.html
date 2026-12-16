@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{--espresso:#2b160c;--cocoa:#4a2413;--cream:#f7ecda;--cream2:#efe0c8;--caramel:#c47b3a;
+    --new:#c47b3a;--confirmed:#3f6fa8;--paid:#4c7a2e;--collected:#8a7a6a;--cancelled:#a14a3a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--espresso);font:15px/1.45 Archivo,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  button{font:inherit;cursor:pointer}
+  header{position:sticky;top:0;z-index:5;background:var(--espresso);color:var(--cream);
+    padding:14px 18px 0}
+  .top{display:flex;align-items:center;justify-content:space-between;max-width:760px;margin:0 auto}
+  h1{font:400 26px/1 Anton,sans-serif;letter-spacing:.02em;margin:0;text-transform:uppercase}
+  h1 span{font-family:Archivo,sans-serif;font-weight:400;font-size:15px;letter-spacing:0;text-transform:none;opacity:.7;margin-left:6px}
+  .icon{background:none;border:1.5px solid rgba(247,236,218,.35);color:var(--cream);border-radius:999px;
+    width:38px;height:38px;font-size:18px;line-height:1}
+  .icon.spin{animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  nav{display:flex;gap:6px;overflow-x:auto;max-width:760px;margin:12px auto 0;padding-bottom:12px;scrollbar-width:none}
+  nav button{flex:none;border:1.5px solid rgba(247,236,218,.3);background:none;color:var(--cream);
+    border-radius:999px;padding:7px 13px;font-weight:600;font-size:14px}
+  nav button.on{background:var(--cream);color:var(--espresso);border-color:var(--cream)}
+  nav b{font-weight:800;margin-left:4px;opacity:.75}
+  main{max-width:760px;margin:0 auto;padding:6px 14px 60px}
+  .day{margin-top:22px}
+  .day h2{font:400 22px/1.1 Anton,sans-serif;text-transform:uppercase;margin:0 0 8px;display:flex;gap:10px;align-items:baseline}
+  .day h2 small{font:600 13px Archivo,sans-serif;text-transform:none;opacity:.6}
+  .day h2 .late{color:var(--cancelled);opacity:1}
+  .make{background:var(--cream2);border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:14px}
+  .make b{font-weight:800}
+  .make div+div{margin-top:2px}
+  .card{background:#fff;border-radius:18px;padding:14px 16px;margin-bottom:10px;box-shadow:0 1px 0 rgba(43,22,12,.08)}
+  .card.Cancelled{opacity:.6}
+  .row1{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .who{font-weight:800;font-size:16px}
+  .when{font-size:13px;opacity:.65}
+  .pill{flex:none;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff;
+    border-radius:999px;padding:4px 10px}
+  .pill.New{background:var(--new)}.pill.Confirmed{background:var(--confirmed)}.pill.Paid{background:var(--paid)}
+  .pill.Collected{background:var(--collected)}.pill.Cancelled{background:var(--cancelled)}
+  .what{margin:8px 0 2px;font-size:16px}
+  .what b{font-family:Anton,sans-serif;font-weight:400;font-size:20px;margin-left:6px}
+  .meta{font-size:13px;opacity:.75;display:flex;flex-wrap:wrap;gap:4px 12px}
+  .meta a{color:inherit}
+  .notes{margin-top:6px;font-size:14px;background:var(--cream);border-radius:10px;padding:6px 10px}
+  .pay{margin-top:8px;font-size:13px;color:var(--confirmed);font-weight:600}
+  .pay.warn{color:var(--cancelled)}
+  .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .acts button,.acts a{border:0;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;text-decoration:none;
+    display:inline-flex;align-items:center}
+  .go{background:var(--caramel);color:#fff}
+  .go.paid{background:var(--paid)}.go.coll{background:var(--espresso)}
+  .wa{background:#25d366;color:#08311a}
+  .ghost{background:var(--cream);color:var(--espresso)}
+  .ghost.armed{background:var(--cancelled);color:#fff}
+  .acts button[disabled]{opacity:.5;cursor:progress}
+  .copybox{width:100%;margin-top:8px;font:13px monospace;padding:8px;border-radius:8px;border:1px solid var(--cream2)}
+  .empty{text-align:center;opacity:.6;margin-top:60px}
+  #login{max-width:340px;margin:70px auto;padding:0 18px}
+  #login h2{font:400 34px/1 Anton,sans-serif;text-transform:uppercase;margin:0 0 14px}
+  #login input{width:100%;font:inherit;font-size:17px;padding:13px 14px;border-radius:14px;border:1.5px solid var(--cream2);background:#fff}
+  #login button{width:100%;margin-top:10px;border:0;border-radius:999px;padding:14px;background:var(--caramel);color:#fff;font-weight:800;font-size:16px}
+  .err{color:var(--cancelled);font-size:14px;min-height:1em}
+  #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);opacity:0;transition:.25s;background:var(--espresso);
+    color:var(--cream);padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px;max-width:92vw;text-align:center;z-index:9}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1 id="shop">Orders</h1><button class="icon" id="refresh" aria-label="Refresh" hidden>↻</button></div>
+  <nav id="tabs" hidden></nav>
+</header>
+
+<form id="login" hidden>
+  <h2>Your orders</h2>
+  <input type="password" id="pw" placeholder="Dashboard password" autocomplete="current-password">
+  <button>Open</button>
+  <p class="err" id="loginErr"></p>
+</form>
+<main id="list" hidden></main>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY="tiermisuDashPw", pw=localStorage.getItem(KEY)||"", data=null, view="todo", busy=false;
+  var $=function(id){return document.getElementById(id)};
+  var VIEWS=[["todo","To do",["New","Confirmed","Paid"]],["New","New",["New"]],["Confirmed","Awaiting payment",["Confirmed"]],
+             ["Paid","Paid",["Paid"]],["done","Done",["Collected","Cancelled"]]];
+
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove("show")},3200)}
+  function call(fn){var args=[].slice.call(arguments,1);return new Promise(function(ok,fail){
+    var r=google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){fail(e&&e.message?e.message:String(e))});
+    r[fn].apply(r,[pw].concat(args))})}
+
+  function showLogin(msg){$("login").hidden=false;$("list").hidden=true;$("tabs").hidden=true;$("refresh").hidden=true;
+    $("loginErr").textContent=msg||"";$("pw").focus()}
+  $("login").addEventListener("submit",function(e){e.preventDefault();pw=$("pw").value;load(true)});
+  $("refresh").addEventListener("click",function(){load()});
+
+  function load(fromLogin){
+    if(!pw){showLogin();return}
+    $("refresh").classList.add("spin");
+    call("dashboardOrders").then(function(d){
+      data=d;localStorage.setItem(KEY,pw);
+      $("shop").innerHTML=esc(d.shop)+"<span>orders</span>";document.title=d.shop+" orders";
+      $("login").hidden=true;$("list").hidden=false;$("tabs").hidden=false;$("refresh").hidden=false;
+      render();
+    },function(msg){
+      if(/password|DASHBOARD_PASSWORD|Too many/.test(msg)){localStorage.removeItem(KEY);showLogin(fromLogin||/DASHBOARD|Too many/.test(msg)?msg:"")}
+      else toast(msg);
+    }).then(function(){$("refresh").classList.remove("spin")});
+  }
+
+  /* ---------- dates ---------- */
+  function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+  var today=iso(new Date()),tmrw=iso(new Date(Date.now()+864e5));
+  function dayTitle(k){
+    if(!k)return["No date",""];
+    var p=k.split("-"),d=new Date(+p[0],p[1]-1,+p[2]);
+    var nice=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"});
+    if(k===today)return["Today",nice];if(k===tmrw)return["Tomorrow",nice];
+    return[nice,k<today?"past":""];
+  }
+  function timeOf(o){var m=/,\s*(.+)$/.exec(o.collection);return m?m[1]:o.collection}
+
+  /* ---------- render ---------- */
+  function render(){
+    var orders=data.orders, tabs=$("tabs");
+    tabs.innerHTML=VIEWS.map(function(v){
+      var n=orders.filter(function(o){return v[2].indexOf(o.status)>=0}).length;
+      return '<button data-v="'+v[0]+'" class="'+(view===v[0]?"on":"")+'">'+v[1]+(v[0]!=="done"?"<b>"+n+"</b>":"")+'</button>'}).join("");
+    var want=VIEWS.filter(function(v){return v[0]===view})[0][2];
+    var shown=orders.filter(function(o){return want.indexOf(o.status)>=0});
+    if(!shown.length){$("list").innerHTML='<p class="empty">Nothing here right now.</p>';return}
+    var days={};
+    shown.forEach(function(o){(days[o.date]=days[o.date]||[]).push(o)});
+    var keys=Object.keys(days).sort();
+    if(view==="done")keys.reverse();
+    $("list").innerHTML=keys.map(function(k){
+      var t=dayTitle(k),list=days[k].sort(function(a,b){return toMin(a)-toMin(b)});
+      var sub=t[1]==="past"?'<small class="late">'+(view==="done"?"":"past")+"</small>":"<small>"+esc(t[1])+"</small>";
+      return '<section class="day"><h2>'+esc(t[0])+sub+'</h2>'+(view==="done"?"":toMake(k))+list.map(card).join("")+'</section>';
+    }).join("");
+  }
+  function toMin(o){var m=/(\d{1,2})(?::(\d\d))?\s*(am|pm)/i.exec(timeOf(o));if(!m)return 9999;
+    return ((+m[1])%12+(/pm/i.test(m[3])?12:0))*60+(+m[2]||0)}
+
+  /* what to make that day: every order not cancelled, whatever its status */
+  function toMake(k){
+    var by={};
+    data.orders.forEach(function(o){
+      if(o.date!==k||o.status==="Cancelled")return;
+      var size=o.size.replace(/\s*\(.*\)\s*$/,"");
+      by[o.flavour]=by[o.flavour]||{};by[o.flavour][size]=(by[o.flavour][size]||0)+o.qty;
+    });
+    var fl=Object.keys(by);if(!fl.length)return"";
+    return '<div class="make">'+fl.map(function(f){
+      return "<div><b>"+esc(f)+"</b>: "+Object.keys(by[f]).map(function(s){return by[f][s]+" × "+esc(s)}).join(", ")+"</div>"}).join("")+"</div>";
+  }
+
+  function card(o){
+    var email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.contact);
+    var contact=email?'<a href="mailto:'+esc(o.contact)+'">'+esc(o.contact)+'</a>'
+      :/^[+\d][\d\s()-]{6,}$/.test(o.contact)?'<a href="tel:'+esc(o.contact.replace(/[^\d+]/g,""))+'">'+esc(o.contact)+'</a>':esc(o.contact);
+    var pay="",acts=[];
+    var wa=/^https:\/\/wa\.me\//.test(o.sent);
+    if(o.status==="Confirmed"){
+      if(/^Emailed/.test(o.sent))pay='<p class="pay">Payment link emailed '+esc(o.sent.replace(/^Emailed\s*/,""))+'</p>';
+      else if(wa)pay='<p class="pay">Send the payment link on WhatsApp</p>';
+      else if(o.link)pay='<p class="pay">Send the payment link yourself</p>';
+      else if(o.sent)pay='<p class="pay warn">'+esc(o.sent)+'</p>';
+    }
+    if(o.status==="New"){acts.push(btn("go","Confirmed","Confirm"+(data.monzo?" & send pay link":"")));acts.push(btn("ghost cancel","Cancelled","Cancel"))}
+    if(o.status==="Confirmed"){
+      if(wa)acts.push('<a class="wa" href="'+esc(o.sent)+'" target="_blank" rel="noopener">WhatsApp pay link</a>');
+      if(o.link&&!/^Emailed/.test(o.sent))acts.push('<button class="ghost" data-copy="'+esc(o.link)+'">Copy pay link</button>');
+      acts.push(btn("go paid","Paid","Mark paid"));acts.push(btn("ghost cancel","Cancelled","Cancel"));
+    }
+    if(o.status==="Paid")acts.push(btn("go coll","Collected","Mark collected"));
+    if(o.status==="Collected")acts.push(btn("ghost","Paid","Undo"));
+    if(o.status==="Cancelled")acts.push(btn("ghost","New","Restore"));
+    return '<article class="card '+esc(o.status)+'" data-row="'+o.row+'" data-id="'+esc(o.id)+'">'+
+      '<div class="row1"><div><div class="who">'+esc(o.name)+'</div><div class="when">'+esc(o.collection)+'</div></div>'+
+      '<span class="pill '+esc(o.status)+'">'+esc(o.status==="Confirmed"?"Awaiting payment":o.status)+'</span></div>'+
+      '<p class="what">'+o.qty+" × "+esc(o.flavour)+' <span style="opacity:.65">'+esc(o.size)+'</span><b>'+esc(o.total)+'</b></p>'+
+      '<div class="meta"><span>'+contact+'</span><span>'+esc(o.id)+'</span></div>'+
+      (o.notes?'<div class="notes">'+esc(o.notes)+'</div>':"")+pay+
+      (acts.length?'<div class="acts">'+acts.join("")+'</div>':"")+'</article>';
+  }
+  function btn(cls,status,label){return '<button class="'+cls+'" data-set="'+status+'">'+esc(label)+'</button>'}
+
+  /* ---------- actions ---------- */
+  $("tabs").addEventListener("click",function(e){var b=e.target.closest("button");if(b){view=b.dataset.v;render();window.scrollTo(0,0)}});
+  $("list").addEventListener("click",function(e){
+    var b=e.target.closest("button");if(!b)return;
+    var c=b.closest(".card");
+    if(b.dataset.copy){copy(b.dataset.copy,c);return}
+    if(!b.dataset.set||busy)return;
+    if(b.classList.contains("cancel")&&!b.classList.contains("armed")){   /* tap twice to cancel */
+      b.classList.add("armed");b.textContent="Tap again to cancel";
+      setTimeout(function(){b.classList.remove("armed");b.textContent="Cancel"},3000);return}
+    var status=b.dataset.set;busy=true;
+    c.querySelectorAll("button").forEach(function(x){x.disabled=true});
+    b.textContent=status==="Confirmed"?"Sending…":"Saving…";
+    call("dashboardSetStatus",+c.dataset.row,c.dataset.id,status).then(function(o){
+      data.orders=data.orders.map(function(x){return x.row===o.row?o:x});
+      busy=false;render();
+      toast(status==="Confirmed"?(/^Emailed/.test(o.sent)?"Confirmed. Payment link emailed to "+o.name.split(" ")[0]:
+              /^https:\/\/wa\.me/.test(o.sent)?"Confirmed. Now send the WhatsApp pay link":"Confirmed")
+            :o.name.split(" ")[0]+"'s order is now "+(o.status==="Confirmed"?"awaiting payment":o.status.toLowerCase()));
+    },function(msg){busy=false;toast(msg);load()});
+  });
+  function copy(text,c){
+    var done=function(){toast("Payment link copied")};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,show);else show();
+    function show(){if(c.querySelector(".copybox"))return;var i=document.createElement("input");i.className="copybox";i.readOnly=true;
+      i.value=text;c.appendChild(i);i.select();toast("Select and copy the link")}
+  }
+
+  setInterval(function(){if(data&&!busy&&document.visibilityState==="visible")load()},60000);
+  document.addEventListener("visibilitychange",function(){if(data&&document.visibilityState==="visible")load()});
+  load();
+})();
+</script>
+</body>
+</html>

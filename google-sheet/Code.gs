@@ -4,13 +4,29 @@
  * Paste this whole file into Extensions → Apps Script of your orders Sheet,
  * then deploy it as a web app (see SETUP.md). Each order placed on the website
  * becomes a new row in the "Orders" tab, and you get an email if EMAIL_ME is true.
+ *
+ * Payment: when you set an order's Status to "Confirmed", the customer is emailed
+ * a Monzo link for the exact total, with the order number as the reference.
+ * If they gave a phone number instead of an email, the row gets a WhatsApp link
+ * with the message ready to send. Run setUp once to switch this on (see SETUP.md).
+ *
+ * Dashboard: opening the web app link shows your orders dashboard, where you can
+ * confirm, mark paid, mark collected or cancel with one tap. It asks for
+ * DASHBOARD_PASSWORD once on each phone or computer. The page itself is in the
+ * "Dashboard" HTML file of this project.
  */
 
+var MONZO_USERNAME = "";      // your monzo.me name, e.g. "tiermisu" for monzo.me/tiermisu
+var SHOP_NAME = "Tiermisu";   // shown as the sender name and in messages to customers
+var DASHBOARD_PASSWORD = "";  // choose one (at least 8 characters) to open your orders dashboard
 var EMAIL_ME = true;          // true: email me every new order. false: Sheet only.
 var SHEET_NAME = "Orders";    // the tab the orders go into (it is created if missing)
 
 var HEADERS = ["Received", "Order no.", "Status", "Flavour", "Size", "Quantity", "Total",
-               "Name", "Phone or email", "Collection", "Notes"];
+               "Name", "Email or phone", "Collection", "Notes", "Payment link", "Payment request", "Collection date"];
+var STATUSES = ["New", "Confirmed", "Paid", "Collected", "Cancelled"];
+var COL = { id: 2, status: 3, flavour: 4, size: 5, qty: 6, total: 7, name: 8, contact: 9,
+            collection: 10, notes: 11, link: 12, sent: 13, date: 14 };
 
 function doPost(e) {
   var p = (e && e.parameter) || {};
@@ -25,12 +41,13 @@ function doPost(e) {
     name:       clean_(p.name, 80),
     contact:    clean_(p.contact, 120),
     collection: clean_(p.collection, 120),
+    date:       /^\d{4}-\d{2}-\d{2}$/.test(p.collectionDate) ? p.collectionDate : "",
     notes:      clean_(p.notes, 300)
   };
   if (!order.name || !order.contact || !order.flavour) {
     return reply_({ ok: false, error: "missing details" });
   }
-  if (!order.id) order.id = "ST-" + Utilities.getUuid().slice(0, 5).toUpperCase();
+  if (!order.id) order.id = "TM-" + Utilities.getUuid().slice(0, 5).toUpperCase();
 
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -39,7 +56,7 @@ function doPost(e) {
     if (isDuplicate_(sheet, order.id)) return reply_({ ok: true, id: order.id });
     sheet.appendRow([new Date(), text_(order.id), "New", text_(order.flavour), text_(order.size),
                      order.quantity, text_(order.total), text_(order.name), text_(order.contact),
-                     text_(order.collection), text_(order.notes)]);
+                     text_(order.collection), text_(order.notes), "", "", text_(order.date)]);
   } finally {
     lock.releaseLock();
   }
@@ -52,7 +69,7 @@ function doPost(e) {
         order.quantity + " x " + order.flavour + " (" + order.size + ")\n" +
         "Total: " + order.total + "\n\n" +
         "Name: " + order.name + "\n" +
-        "Phone or email: " + order.contact + "\n" +
+        "Email or phone: " + order.contact + "\n" +
         "Collection: " + order.collection + "\n" +
         (order.notes ? "Notes: " + order.notes + "\n" : "") +
         "\nAll orders: " + SpreadsheetApp.getActiveSpreadsheet().getUrl());
@@ -61,25 +78,160 @@ function doPost(e) {
   return reply_({ ok: true, id: order.id });
 }
 
-/* Opening the web app URL in a browser shows this, so you can check it is live. */
+/* Opening the web app link shows the orders dashboard. */
 function doGet() {
-  return ContentService.createTextOutput("Tiermisu orders are connected. Orders from the website will appear in your Sheet.");
+  return HtmlService.createHtmlOutputFromFile("Dashboard")
+    .setTitle(SHOP_NAME + " orders")
+    .addMetaTag("viewport", "width=device-width, initial-scale=1");
+}
+
+/* ---------- dashboard ---------- */
+
+function dashboardOrders(password) {
+  auth_(password);
+  var sheet = sheet_(), last = sheet.getLastRow(), orders = [];
+  if (last >= 2) {
+    var rows = sheet.getRange(2, 1, last - 1, HEADERS.length).getValues();
+    for (var i = 0; i < rows.length; i++) if (rows[i][COL.id - 1]) orders.push(order_(rows[i], i + 2));
+  }
+  return { shop: SHOP_NAME, monzo: !!MONZO_USERNAME, statuses: STATUSES, orders: orders };
+}
+
+function dashboardSetStatus(password, row, id, status) {
+  auth_(password);
+  if (STATUSES.indexOf(status) < 0) throw new Error("Unknown status");
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sheet = sheet_();
+    if (String(sheet.getRange(row, COL.id).getValue()) !== id) {
+      throw new Error("The Sheet changed. Refresh and try again.");
+    }
+    sheet.getRange(row, COL.status).setValue(status);
+    if (status === "Confirmed") requestPayment_(sheet, row);
+    return order_(sheet.getRange(row, 1, 1, HEADERS.length).getValues()[0], row);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function order_(v, row) {
+  var tz = Session.getScriptTimeZone(), date = v[COL.date - 1];
+  if (date instanceof Date) date = Utilities.formatDate(date, tz, "yyyy-MM-dd");
+  var got = v[0] instanceof Date ? v[0] : null;
+  return {
+    row: row, id: String(v[COL.id - 1]), status: String(v[COL.status - 1] || "New"),
+    received: got ? Utilities.formatDate(got, tz, "yyyy-MM-dd'T'HH:mm") : "",
+    flavour: String(v[COL.flavour - 1]), size: String(v[COL.size - 1]), qty: Number(v[COL.qty - 1]) || 1,
+    total: String(v[COL.total - 1]), name: String(v[COL.name - 1]), contact: String(v[COL.contact - 1]),
+    collection: String(v[COL.collection - 1]), notes: String(v[COL.notes - 1]),
+    link: String(v[COL.link - 1]), sent: String(v[COL.sent - 1]), date: String(date || "")
+  };
+}
+
+/* Checks the dashboard password, and locks the dashboard for an hour after 10 wrong tries. */
+function auth_(password) {
+  if (String(DASHBOARD_PASSWORD).length < 8) {
+    throw new Error("Set DASHBOARD_PASSWORD (8 or more characters) at the top of the script, then save and deploy a new version.");
+  }
+  var cache = CacheService.getScriptCache(), fails = Number(cache.get("fails") || 0);
+  if (fails >= 10) throw new Error("Too many wrong passwords. Try again in an hour.");
+  if (password !== DASHBOARD_PASSWORD) {
+    cache.put("fails", String(fails + 1), 3600);
+    throw new Error("Wrong password");
+  }
+}
+
+/* ---------- payment links ---------- */
+
+/* Run this once from the editor. It lets the script email customers when you
+   confirm an order, and adds the Status dropdown. Running it again is harmless. */
+function setUp() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === "onStatusChange") ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger("onStatusChange").forSpreadsheet(ss).onEdit().create();
+  sheet_();
+  if (!MONZO_USERNAME) Logger.log("Next: add your monzo.me name to MONZO_USERNAME at the top, then save.");
+}
+
+/* Runs on every edit of the Sheet (once setUp has been run). */
+function onStatusChange(e) {
+  var range = e && e.range;
+  if (!range || range.getSheet().getName() !== SHEET_NAME) return;
+  if (range.getColumn() > COL.status || range.getLastColumn() < COL.status) return;
+  for (var r = Math.max(2, range.getRow()); r <= range.getLastRow(); r++) {
+    requestPayment_(range.getSheet(), r);
+  }
+}
+
+/* Sends the payment link for one row if it is Confirmed and has not been sent yet. */
+function requestPayment_(sheet, row) {
+  var v = sheet.getRange(row, 1, 1, HEADERS.length).getValues()[0];
+  if (String(v[COL.status - 1]).trim().toLowerCase() !== "confirmed") return;
+  if (v[COL.sent - 1]) return;                                  // already done
+  if (!MONZO_USERNAME) {
+    sheet.getRange(row, COL.sent).setValue("Add MONZO_USERNAME in Apps Script, then set Confirmed again");
+    return;
+  }
+  var id = String(v[COL.id - 1]), name = String(v[COL.name - 1]).split(" ")[0];
+  var amount = amount_(v[COL.total - 1]);
+  if (!amount) { sheet.getRange(row, COL.sent).setValue("No total to charge"); return; }
+  var link = "https://monzo.me/" + encodeURIComponent(MONZO_USERNAME.replace(/^.*monzo\.me\//, "").replace(/\/.*$/, "")) +
+             "/" + amount + "?d=" + encodeURIComponent(id);
+  var what = v[COL.qty - 1] + " x " + v[COL.flavour - 1] + " (" + v[COL.size - 1] + ")";
+  var message = "Hi " + name + ", your " + SHOP_NAME + " order " + id + " is confirmed: " + what +
+                ", collection " + v[COL.collection - 1] + ".\n\nPlease pay " + v[COL.total - 1] +
+                " here: " + link + "\n\nThank you!";
+  sheet.getRange(row, COL.link).setValue(link);
+
+  var contact = String(v[COL.contact - 1]).trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
+    MailApp.sendEmail({ to: contact, name: SHOP_NAME,
+      subject: "Your " + SHOP_NAME + " order " + id + " is confirmed", body: message });
+    sheet.getRange(row, COL.sent).setValue("Emailed " + Utilities.formatDate(new Date(),
+      Session.getScriptTimeZone(), "d MMM, HH:mm"));
+  } else {
+    var phone = phone_(contact);
+    sheet.getRange(row, COL.sent).setValue(phone
+      ? "https://wa.me/" + phone + "?text=" + encodeURIComponent(message)
+      : "No email: send the payment link yourself");
+  }
+}
+
+/* "£15.00" → "15.00" */
+function amount_(total) {
+  var n = parseFloat(String(total).replace(/[^0-9.]/g, ""));
+  return n > 0 ? n.toFixed(2) : "";
+}
+
+/* "07700 900123" → "447700900123" (UK numbers), "+44 7700..." → "447700..." */
+function phone_(s) {
+  var d = String(s).replace(/[^0-9+]/g, "");
+  if (/^\+\d{8,15}$/.test(d)) return d.slice(1);
+  if (/^00\d{8,15}$/.test(d)) return d.slice(2);
+  if (/^0\d{9,10}$/.test(d)) return "44" + d.slice(1);
+  return "";
 }
 
 /* Run this once from the editor to try it: it adds a test order row and sends the email. */
 function testOrder() {
   doPost({ parameter: { id: "TEST-" + Date.now() % 100000, flavour: "Classic", size: "Solo slice (for one)",
     quantity: "1", total: "£7.50", name: "Test customer", contact: "07700 900000",
-    collection: "Saturday 2pm", notes: "This is a test, delete me" } });
+    collection: "Today, 2pm", notes: "This is a test, cancel me",
+    collectionDate: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd") } });
 }
 
 function sheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(HEADERS);
-    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
+  var head = sheet.getRange(1, 1, 1, HEADERS.length);
+  if (head.getValues()[0].join("") !== HEADERS.join("")) {      // new Sheet, or new columns added
+    head.setValues([HEADERS]).setFontWeight("bold");
     sheet.setFrozenRows(1);
+    sheet.getRange(2, COL.status, sheet.getMaxRows() - 1, 1).setDataValidation(
+      SpreadsheetApp.newDataValidation().requireValueInList(STATUSES, true).setAllowInvalid(true).build());
   }
   return sheet;
 }

@@ -448,10 +448,12 @@
       <form class="details" id="orderForm" hidden novalidate>
         <label for="oName">Your name</label>
         <input id="oName" name="name" autocomplete="name" maxlength="80" required>
-        <label for="oContact">Phone or email</label>
-        <input id="oContact" name="contact" autocomplete="tel" maxlength="120" required>
-        <label for="oWhen">Collection day and time</label>
-        <input id="oWhen" name="collection" placeholder="e.g. Sat 20 Dec, 2pm" maxlength="120" required>
+        <label for="oContact">Email or phone</label>
+        <input id="oContact" name="contact" autocomplete="email" maxlength="120" required>
+        <div class="when">
+          <div><label for="oDay">Collection day</label><input id="oDay" name="day" type="date" required></div>
+          <div><label for="oTime">Time</label><input id="oTime" name="time" type="time" step="900" required></div>
+        </div>
         <label for="oNotes">Notes <span class="opt">optional</span></label>
         <input id="oNotes" name="notes" placeholder="Allergies, a message for the box…" maxlength="300">
         <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
