@@ -5,7 +5,7 @@ When this is set up, every order placed on the website appears as a new row in y
 ## 1. Make the Sheet
 
 1. Go to [sheets.new](https://sheets.new) (signed in to the Google account you want orders in).
-2. Name it, for example **STAKT orders**.
+2. Name it, for example **Tiermisu orders**.
 
 ## 2. Add the script
 
@@ -27,7 +27,7 @@ When this is set up, every order placed on the website appears as a new row in y
 2. Click the gear next to **Select type** and choose **Web app**.
 3. Set **Execute as: Me** and **Who has access: Anyone**. ("Anyone" lets the website send orders in. Nobody can see your Sheet.)
 4. Click **Deploy** and copy the **Web app URL**. It ends in `/exec`.
-5. Optional check: paste that URL in a browser tab. It should say "STAKT orders are connected".
+5. Optional check: paste that URL in a browser tab. It should say "Tiermisu orders are connected".
 
 ## 5. Connect the website
 
