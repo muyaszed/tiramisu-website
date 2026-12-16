@@ -11,10 +11,15 @@ window.STRATA_CONFIG = {
      "link"    sends the customer to your shop's product or cart page, using each
                flavour's buyUrl below. Works with any ecommerce platform.
      "message" opens a chat or email with the order already written, using
-               messageUrl below. {text} is replaced with the order. */
+               messageUrl below. {text} is replaced with the order.
+     "sheet"   takes the customer's name, contact and collection time on the page
+               and sends the order straight to your Google Sheet, using sheetUrl
+               below. Setup steps: google-sheet/SETUP.md. Until sheetUrl is set,
+               the button falls back to "copy". */
   order: {
-    mode: "copy",
+    mode: "sheet",
     messageUrl: "",          /* e.g. "https://wa.me/447700900000?text={text}" or "mailto:hello@example.com?subject=Order&body={text}" */
+    sheetUrl: "",            /* your Google Apps Script web app URL, e.g. "https://script.google.com/macros/s/AKfy.../exec" */
     buttonLabel: ""          /* leave empty for the default label of each mode */
   },
 

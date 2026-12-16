@@ -112,3 +112,22 @@ while x<TW:
     out=out*(1-hard[...,None])+body*hard[...,None]
     x+=fw
 save('top-sponge',out,70)
+
+# base layer: ladyfingers soaked in espresso, like the coffee layer,
+# with a darker, wetter crumb (it sits at the bottom and takes the most coffee)
+Hu=28; H=rows(Hu); out=soaked(W,H,0.0)*0.85
+cr=crumb(W,H)*0.82; so=soaked(W,H,0.05)
+x=-40
+while x<W:
+    fw=int(rng.integers(150,190))
+    m=Image.new('L',(W,H),0)
+    y0=top0+int(Hu*S*rng.uniform(.02,.10)); y1=top0+int(Hu*S*rng.uniform(.88,.98))
+    ImageDraw.Draw(m).rounded_rectangle((x+int(rng.integers(1,5)),y0,x+fw-int(rng.integers(1,5)),y1),radius=int((y1-y0)*.48),fill=255)
+    m=m.rotate(float(rng.uniform(-2,2)),resample=Image.BICUBIC,center=(x+fw/2,H/2))
+    hard=np.asarray(m.filter(ImageFilter.GaussianBlur(1.5)),np.float32)/255
+    core=np.asarray(m.filter(ImageFilter.GaussianBlur(Hu*S*.16)),np.float32)/255
+    core=np.clip((core-0.42)*2.2,0,1)*0.85
+    body=so*(1-core[...,None])+cr*core[...,None]
+    out=out*(1-hard[...,None])+body*hard[...,None]
+    x+=fw
+a,al=wavy(out,Hu,hexc('#1c0c04'),wave=False,strength=.4); save('t-base',a,74,al)

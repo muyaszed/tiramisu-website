@@ -158,9 +158,13 @@
     padding:8px 14px;border-radius:16px}
 
   /* ---------- marquee ---------- */
-  .marquee-wrap{overflow:clip;padding:14px 0;margin:-14px 0;position:relative;z-index:2}
+  /* the band is tilted, so on wide screens its ends rise and dip past
+     the sections it sits between: the wrap behind it carries on the
+     colour of each neighbour so no gap shows at either end */
+  .marquee-wrap{overflow:clip;padding:calc(14px + 1.3vw) 0;margin:-14px 0;position:relative;z-index:2;
+    background:linear-gradient(var(--espresso) 50%,var(--cream) 50%)}
   .marquee{background:var(--espresso);color:var(--cream);overflow:clip;padding:14px 0;transform:rotate(-1.2deg) scale(1.02)}
-  .marquee-track{display:flex;gap:0;width:max-content;animation:marq 22s linear infinite}
+  .marquee-track{display:flex;gap:0;width:max-content;animation:marq 88s linear infinite}
   .marquee span{font-family:"Anton",sans-serif;font-size:26px;text-transform:uppercase;padding:0 18px;white-space:nowrap}
   .marquee i{color:var(--caramel);font-style:normal}
   @keyframes marq{to{transform:translateX(-50%)}}
@@ -277,3 +281,18 @@
     .j-head p{max-width:none}
     .j-head h2{font-size:clamp(36px,6.5vw,64px)}
   }
+
+  /* order details (order.mode "sheet"); the taller box stops sticking so the button stays reachable */
+  .box:has(.details:not([hidden])){position:static}
+  .details input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--cream);
+    background:rgba(247,236,218,.08);border:1.5px solid rgba(247,236,218,.3);border-radius:14px;padding:12px 14px}
+  .details input::placeholder{color:rgba(247,236,218,.45)}
+  .details input:focus{outline:none;border-color:var(--cream)}
+  .details input.bad{border-color:#f0a07a}
+  .details .opt{text-transform:none;letter-spacing:0;font-weight:400;opacity:.8}
+  .details .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+  .form-msg{font-size:13px;color:#f6b896;margin:12px 0 0;min-height:0}
+  .form-msg:empty{display:none}
+  .thanks{margin-top:16px;padding:16px;border-radius:14px;background:rgba(247,236,218,.12);line-height:1.5}
+  .thanks b{display:block;font-family:"Anton",sans-serif;font-weight:400;font-size:26px;margin-bottom:4px}
+  .copy-btn[disabled]{opacity:.7;cursor:progress}
