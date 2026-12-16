@@ -34,15 +34,16 @@ window.STRATA_CONFIG = {
   },
 
   /* Saturday delivery. The customer's postcode is looked up on postcodes.io:
-     inside the town (its parish is "town") delivery costs townFee; elsewhere within
-     radiusMiles of the centre point it costs nearbyFee; further away, collection only. */
+     inside the town (its parish is "town") delivery costs townFee. With radiusMiles
+     above 0, places within that distance of the centre point also get delivery, for
+     nearbyFee. Everyone else is asked to choose collection. */
   delivery: {
     enabled: true,
     town: "Diss",
-    radiusMiles: 2,
+    radiusMiles: 0,                         /* 0: Diss only for now. e.g. 2 to add 2 miles around */
     centre: { lat: 52.3766, lng: 1.1086 },  /* Diss Market Place */
     townFee: 0,                             /* free within Diss */
-    nearbyFee: 0                            /* e.g. 2.5 for £2.50, outside Diss but within the radius */
+    nearbyFee: 0                            /* e.g. 2.5 for £2.50, outside Diss but within radiusMiles */
   },
 
   /* Prices are for one Solo slice. Image paths are relative to the page,

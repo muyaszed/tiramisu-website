@@ -794,7 +794,7 @@
     document.getElementById("menuLede").textContent="Pick a flavour, pick a size, and send us your order. We make it fresh, you "+(DEL?"collect it or we deliver it":"collect it")+" cold, everyone is happy.";
     var FULL={Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday",Sun:"Sunday"};
     document.getElementById("orderNote").textContent=(SCHED?"Order "+FULL[SCHED.orderDays[0]]+" to "+FULL[SCHED.orderDays[SCHED.orderDays.length-1]]+
-      " for "+FULL[SCHED.collectionDay||"Sat"]+". ":"")+"We confirm every order, then send you a link to pay.";
+      " for "+FULL[SCHED.collectionDay||"Sat"]+". ":"")+"We confirm every order, then let you know how to pay.";
     form.addEventListener("submit",function(e){e.preventDefault();sheetClick()});
     var slots=(SCHED&&SCHED.slots)||[];
     field("slot").innerHTML='<option value="">Choose a time</option>'+slots.map(function(t){return "<option>"+t+"</option>"}).join("");
@@ -833,7 +833,7 @@
       var inTown=String(r.parish||"").toLowerCase().indexOf(DEL.town.toLowerCase())===0;
       if(!inTown&&miles>DEL.radiusMiles){
         area={ok:false,reason:"far",miles:miles};
-        areaMsg.textContent="Sorry, that is outside our delivery area ("+DEL.town+" and "+DEL.radiusMiles+" miles around). Please choose collection instead.";
+        areaMsg.textContent="Sorry, we only deliver within "+DEL.town+(DEL.radiusMiles>0?" and "+DEL.radiusMiles+" miles around":"")+" for now. Please choose collection instead.";
         areaMsg.className="area-msg bad";return}
       var fee=inTown?(DEL.townFee||0):(DEL.nearbyFee||0);
       area={ok:true,fee:fee,postcode:r.postcode,miles:miles,inTown:inTown};
@@ -896,7 +896,7 @@
       var p=document.createElement("span");
       p.textContent="Order "+data.id+" is in: "+data.quantity+" x "+data.flavour+", "+data.total+
         (data.collectionDate?", for "+(how==="Delivery"?"delivery":"collection")+" on "+nice(data.collectionDate,true)+(slot?", "+slot:""):"")+
-        ". Once we confirm it, we will send a payment link to "+data.contact+".";
+        ". We will confirm it on "+data.contact+" and let you know how to pay.";
       thanks.appendChild(h);thanks.appendChild(p);thanks.hidden=false;
       copyBtn.textContent="Order something else";
     }

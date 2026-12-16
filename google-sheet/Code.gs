@@ -16,7 +16,8 @@
  * "Dashboard" HTML file of this project.
  */
 
-var MONZO_USERNAME = "";      // your monzo.me name, e.g. "tiermisu" for monzo.me/tiermisu
+var MONZO_USERNAME = "";      // your monzo.me name, e.g. "tiermisu" for monzo.me/tiermisu. Leave empty until you have one.
+var PAYMENT_NOTE = "We will be in touch shortly about how to pay.";  // sent instead of a pay link while MONZO_USERNAME is empty
 var SHOP_NAME = "Tiermisu";   // shown as the sender name and in messages to customers
 var DASHBOARD_PASSWORD = "";  // choose one (at least 8 characters) to open your orders dashboard
 var ORDERS_EMAIL = "tiermisuadmin@gmail.com";  // new orders go here, and customers' replies come here
@@ -240,20 +241,18 @@ function requestPayment_(sheet, row) {
   var v = sheet.getRange(row, 1, 1, HEADERS.length).getValues()[0];
   if (String(v[COL.status - 1]).trim().toLowerCase() !== "confirmed") return;
   if (v[COL.sent - 1]) return;                                  // already done
-  if (!MONZO_USERNAME) {
-    sheet.getRange(row, COL.sent).setValue("Add MONZO_USERNAME in Apps Script, then set Confirmed again");
-    return;
-  }
   var id = String(v[COL.id - 1]), name = String(v[COL.name - 1]).split(" ")[0];
-  var amount = amount_(v[COL.total - 1]);
-  if (!amount) { sheet.getRange(row, COL.sent).setValue("No total to charge"); return; }
-  var link = "https://monzo.me/" + encodeURIComponent(MONZO_USERNAME.replace(/^.*monzo\.me\//, "").replace(/\/.*$/, "")) +
-             "/" + amount + "?d=" + encodeURIComponent(id);
+  var amount = amount_(v[COL.total - 1]), link = "";
+  if (MONZO_USERNAME && amount) {
+    link = "https://monzo.me/" + encodeURIComponent(MONZO_USERNAME.replace(/^.*monzo\.me\//, "").replace(/\/.*$/, "")) +
+           "/" + amount + "?d=" + encodeURIComponent(id);
+    sheet.getRange(row, COL.link).setValue(link);
+  }
   var what = v[COL.qty - 1] + " x " + v[COL.flavour - 1] + " (" + v[COL.size - 1] + ")";
   var message = "Hi " + name + ", your " + SHOP_NAME + " order " + id + " is confirmed: " + what +
-                ", " + v[COL.collection - 1] + ".\n\nPlease pay " + v[COL.total - 1] +
-                " here: " + link + "\n\nThank you!";
-  sheet.getRange(row, COL.link).setValue(link);
+                ", " + v[COL.collection - 1] + ". Total " + v[COL.total - 1] + ".\n\n" +
+                (link ? "Please pay here: " + link + "\nPlease keep " + id + " as the payment reference." : PAYMENT_NOTE) +
+                "\n\nThank you!";
 
   var contact = String(v[COL.contact - 1]).trim();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
@@ -265,7 +264,7 @@ function requestPayment_(sheet, row) {
     var phone = phone_(contact);
     sheet.getRange(row, COL.sent).setValue(phone
       ? "https://wa.me/" + phone + "?text=" + encodeURIComponent(message)
-      : "No email: send the payment link yourself");
+      : "No email or UK mobile: message the customer yourself");
   }
 }
 

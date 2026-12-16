@@ -11,7 +11,7 @@ It is free and takes about 15 minutes. You only do it once.
 ## Before you start
 
 - Orders are taken **Monday to Wednesday** (UK time) for **Saturday**. To change the days, edit `ORDER_DAYS` and `COLLECTION_DAY` in `Code.gs` and `schedule` in the site's `src/js/config.js` (or ask Claude).
-- Delivery is offered within Diss and 2 miles around it, free in Diss. The area, fees and Saturday time slots are in `src/js/config.js`.
+- Delivery is free and only within Diss for now (set `radiusMiles` to add the area around it). The area, fees and Saturday time slots are in `src/js/config.js`.
 
 ## 1. Make the Sheet
 
@@ -23,7 +23,7 @@ It is free and takes about 15 minutes. You only do it once.
 1. In the Sheet, click **Extensions → Apps Script**. A new tab opens with some code in it.
 2. Delete everything in that code box. Open [`Code.gs`](Code.gs), copy all of it, and paste it in.
 3. Fill in the settings near the top, between the quotes:
-   - `MONZO_USERNAME`: the part after `monzo.me/` in your Monzo.me link (you'll find your link in the Monzo app, search for "Monzo.me"). For example `"tiermisu"`.
+   - `MONZO_USERNAME`: leave it empty until your Monzo account is ready. Until then, confirming an order emails the customer a confirmation with `PAYMENT_NOTE` ("We will be in touch shortly about how to pay"), which you can change. Later, put the part after `monzo.me/` in your Monzo.me link here, for example `"tiermisu"`, and deploy a new version (see "If you change the script later"). Confirmed orders then get a pay link.
    - `DASHBOARD_PASSWORD`: a password for your dashboard, at least 8 characters. Don't reuse your Google or bank password.
    - `ORDERS_EMAIL` is already `tiermisuadmin@gmail.com`. New-order emails go there, and when customers reply to a payment email, the reply goes there too.
    - Optional: set `EMAIL_ME` to `false` if you don't want an email for every new order.
@@ -85,5 +85,5 @@ Click **Deploy → Manage deployments**, click the pencil on your deployment, se
 - **The dashboard says to set DASHBOARD_PASSWORD:** fill it in (8+ characters), save, and deploy a new version as above.
 - **"Too many wrong passwords":** wait an hour, then try again.
 - **The customer sees "that did not go through":** their order was copied so they can DM it to you instead. Check the URL and try a test order.
-- **Confirming doesn't send a link:** check `MONZO_USERNAME` is filled in and that you ran **setUp**. The order card shows what went wrong.
+- **Confirming doesn't send a link:** a pay link is only sent once `MONZO_USERNAME` is filled in (and a new version deployed). Also check you ran **setUp**. The order card shows what happened.
 - **No emails:** look in spam. Google allows about 100 script emails a day on a free account. Orders still reach the Sheet either way.

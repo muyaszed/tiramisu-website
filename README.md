@@ -26,7 +26,7 @@ It is plain HTML, CSS and JavaScript with no framework and no platform-specific 
 
 ## How customers order
 
-Orders are taken Monday to Wednesday (UK time) for Saturday collection, or Saturday delivery within 2 miles of Diss (free in Diss). The days, time slots and delivery area are `schedule` and `delivery` in `src/js/config.js`; a single week can be closed from the orders dashboard.
+Orders are taken Monday to Wednesday (UK time) for Saturday collection, or free Saturday delivery within Diss. The days, time slots and delivery area are `schedule` and `delivery` in `src/js/config.js`; a single week can be closed from the orders dashboard.
 
 Set `order.mode` in `src/js/config.js`:
 

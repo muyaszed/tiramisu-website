@@ -189,14 +189,15 @@
     var pay="",acts=[];
     var wa=/^https:\/\/wa\.me\//.test(o.sent);
     if(o.status==="Confirmed"){
-      if(/^Emailed/.test(o.sent))pay='<p class="pay">Payment link emailed '+esc(o.sent.replace(/^Emailed\s*/,""))+'</p>';
-      else if(wa)pay='<p class="pay">Send the payment link on WhatsApp</p>';
+      var what=o.link?"Payment link":"Confirmation";
+      if(/^Emailed/.test(o.sent))pay='<p class="pay">'+what+' emailed '+esc(o.sent.replace(/^Emailed\s*/,""))+'</p>';
+      else if(wa)pay='<p class="pay">Send the '+what.toLowerCase()+' on WhatsApp</p>';
       else if(o.link)pay='<p class="pay">Send the payment link yourself</p>';
       else if(o.sent)pay='<p class="pay warn">'+esc(o.sent)+'</p>';
     }
     if(o.status==="New"){acts.push(btn("go","Confirmed","Confirm"+(data.monzo?" & send pay link":"")));acts.push(btn("ghost cancel","Cancelled","Cancel"))}
     if(o.status==="Confirmed"){
-      if(wa)acts.push('<a class="wa" href="'+esc(o.sent)+'" target="_blank" rel="noopener">WhatsApp pay link</a>');
+      if(wa)acts.push('<a class="wa" href="'+esc(o.sent)+'" target="_blank" rel="noopener">'+(o.link?"WhatsApp pay link":"WhatsApp them")+'</a>');
       if(o.link&&!/^Emailed/.test(o.sent))acts.push('<button class="ghost" data-copy="'+esc(o.link)+'">Copy pay link</button>');
       acts.push(btn("go paid","Paid","Mark paid"));acts.push(btn("ghost cancel","Cancelled","Cancel"));
     }
@@ -231,8 +232,8 @@
     call("dashboardSetStatus",+c.dataset.row,c.dataset.id,status).then(function(o){
       data.orders=data.orders.map(function(x){return x.row===o.row?o:x});
       busy=false;render();
-      toast(status==="Confirmed"?(/^Emailed/.test(o.sent)?"Confirmed. Payment link emailed to "+o.name.split(" ")[0]:
-              /^https:\/\/wa\.me/.test(o.sent)?"Confirmed. Now send the WhatsApp pay link":"Confirmed")
+      toast(status==="Confirmed"?(/^Emailed/.test(o.sent)?"Confirmed. "+(o.link?"Payment link":"Confirmation")+" emailed to "+o.name.split(" ")[0]:
+              /^https:\/\/wa\.me/.test(o.sent)?"Confirmed. Now send the WhatsApp message":"Confirmed")
             :o.name.split(" ")[0]+"'s order is now "+(o.status==="Confirmed"?"awaiting payment":o.status.toLowerCase()));
     },function(msg){busy=false;toast(msg);load()});
   });
