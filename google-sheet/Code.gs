@@ -19,16 +19,24 @@
 var MONZO_USERNAME = "";      // your monzo.me name, e.g. "tiermisu" for monzo.me/tiermisu
 var SHOP_NAME = "Tiermisu";   // shown as the sender name and in messages to customers
 var DASHBOARD_PASSWORD = "";  // choose one (at least 8 characters) to open your orders dashboard
-var EMAIL_ME = true;          // true: email me every new order. false: Sheet only.
+var ORDERS_EMAIL = "tiermisuadmin@gmail.com";  // new orders go here, and customers' replies come here
+var EMAIL_ME = true;          // true: email ORDERS_EMAIL every new order. false: Sheet only.
 var SHEET_NAME = "Orders";    // the tab the orders go into (it is created if missing)
 
+// When orders are taken, in UK time. Keep these in step with "schedule" in the site's config.js.
+// 1 = Monday ... 6 = Saturday, 7 = Sunday. Close a single week from the dashboard instead.
+var ORDER_DAYS = [1, 2, 3];   // Monday to Wednesday
+var COLLECTION_DAY = 6;       // Saturday
+var TIME_ZONE = "Europe/London";
+
 var HEADERS = ["Received", "Order no.", "Status", "Flavour", "Size", "Quantity", "Total",
-               "Name", "Email or phone", "Collection", "Notes", "Payment link", "Payment request", "Collection date"];
+               "Name", "Email or phone", "Collection", "Notes", "Payment link", "Payment request", "Collection date",
+               "Delivery address"];
 var STATUSES = ["New", "Confirmed", "Paid", "Collected", "Cancelled"];
 var COL = { id: 2, status: 3, flavour: 4, size: 5, qty: 6, total: 7, name: 8, contact: 9,
-            collection: 10, notes: 11, link: 12, sent: 13, date: 14 };
+            collection: 10, notes: 11, link: 12, sent: 13, date: 14, address: 15 };
 
-function doPost(e) {
+function doPost(e, test) {
   var p = (e && e.parameter) || {};
   if (p.website) return reply_({ ok: true });            // filled in by spam bots only
 
@@ -41,9 +49,12 @@ function doPost(e) {
     name:       clean_(p.name, 80),
     contact:    clean_(p.contact, 120),
     collection: clean_(p.collection, 120),
-    date:       /^\d{4}-\d{2}-\d{2}$/.test(p.collectionDate) ? p.collectionDate : "",
+    address:    p.method === "Delivery" ? clean_(p.address, 200) : "",
     notes:      clean_(p.notes, 300)
   };
+  var w = orderWindow_();
+  if (!w.open && !test) return reply_({ ok: false, error: "closed", closed: closedWeeks_() });
+  order.date = w.collect;                                 // always this week's collection day
   if (!order.name || !order.contact || !order.flavour) {
     return reply_({ ok: false, error: "missing details" });
   }
@@ -56,21 +67,23 @@ function doPost(e) {
     if (isDuplicate_(sheet, order.id)) return reply_({ ok: true, id: order.id });
     sheet.appendRow([new Date(), text_(order.id), "New", text_(order.flavour), text_(order.size),
                      order.quantity, text_(order.total), text_(order.name), text_(order.contact),
-                     text_(order.collection), text_(order.notes), "", "", text_(order.date)]);
+                     text_(order.collection), text_(order.notes), "", "", text_(order.date),
+                     text_(order.address)]);
   } finally {
     lock.releaseLock();
   }
 
   if (EMAIL_ME) {
     try {
-      MailApp.sendEmail(Session.getEffectiveUser().getEmail(),
+      MailApp.sendEmail(ORDERS_EMAIL || Session.getEffectiveUser().getEmail(),
         "New order " + order.id + ": " + order.quantity + " x " + order.flavour,
         "Order " + order.id + "\n\n" +
         order.quantity + " x " + order.flavour + " (" + order.size + ")\n" +
         "Total: " + order.total + "\n\n" +
         "Name: " + order.name + "\n" +
         "Email or phone: " + order.contact + "\n" +
-        "Collection: " + order.collection + "\n" +
+        "When: " + order.collection + "\n" +
+        (order.address ? "Deliver to: " + order.address + "\n" : "") +
         (order.notes ? "Notes: " + order.notes + "\n" : "") +
         "\nAll orders: " + SpreadsheetApp.getActiveSpreadsheet().getUrl());
     } catch (err) { /* the order is saved even if the email fails */ }
@@ -78,14 +91,69 @@ function doPost(e) {
   return reply_({ ok: true, id: order.id });
 }
 
-/* Opening the web app link shows the orders dashboard. */
-function doGet() {
+/* Opening the web app link shows the orders dashboard. The website also asks it
+   (with ?schedule=1) which weeks are closed. */
+function doGet(e) {
+  if (e && e.parameter && e.parameter.schedule) return reply_({ closed: closedWeeks_() });
   return HtmlService.createHtmlOutputFromFile("Dashboard")
     .setTitle(SHOP_NAME + " orders")
     .addMetaTag("viewport", "width=device-width, initial-scale=1");
 }
 
+/* ---------- weekly order window ---------- */
+
+function today_() { return Utilities.formatDate(new Date(), TIME_ZONE, "yyyy-MM-dd"); }
+function addDays_(iso, n) {
+  var p = iso.split("-"), d = new Date(Date.UTC(+p[0], p[1] - 1, +p[2] + n));
+  return d.toISOString().slice(0, 10);
+}
+function weekday_(iso) {                                  // 1 = Monday ... 7 = Sunday
+  var p = iso.split("-"), d = new Date(Date.UTC(+p[0], p[1] - 1, +p[2])).getUTCDay();
+  return d === 0 ? 7 : d;
+}
+function collectFor_(iso) { return addDays_(iso, (COLLECTION_DAY - weekday_(iso) + 7) % 7); }
+
+/* Collection dates (like "2026-12-19") of the weeks you closed, from today on. */
+function closedWeeks_() {
+  var list = JSON.parse(PropertiesService.getScriptProperties().getProperty("closedWeeks") || "[]");
+  var today = today_();
+  return list.filter(function (d) { return d >= today; });
+}
+
+function orderWindow_() {
+  var today = today_(), collect = collectFor_(today);
+  return { open: ORDER_DAYS.indexOf(weekday_(today)) >= 0 && closedWeeks_().indexOf(collect) < 0,
+           collect: collect };
+}
+
 /* ---------- dashboard ---------- */
+
+/* The next 8 collection days, whether each is open, and how many orders it has. */
+function dashboardWeeks(password) {
+  auth_(password);
+  var closed = closedWeeks_(), first = collectFor_(today_()), weeks = [], counts = {};
+  var sheet = sheet_(), last = sheet.getLastRow();
+  if (last >= 2) sheet.getRange(2, 1, last - 1, HEADERS.length).getValues().forEach(function (v) {
+    var o = order_(v, 0);
+    if (o.status !== "Cancelled") counts[o.date] = (counts[o.date] || 0) + 1;
+  });
+  for (var i = 0; i < 8; i++) {
+    var d = addDays_(first, 7 * i);
+    weeks.push({ date: d, closed: closed.indexOf(d) >= 0, orders: counts[d] || 0,
+                 from: addDays_(d, Math.min.apply(null, ORDER_DAYS) - COLLECTION_DAY),
+                 to: addDays_(d, Math.max.apply(null, ORDER_DAYS) - COLLECTION_DAY) });
+  }
+  return weeks;
+}
+
+function dashboardSetWeek(password, date, closed) {
+  auth_(password);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Bad date");
+  var list = closedWeeks_().filter(function (d) { return d !== date; });
+  if (closed) list.push(date);
+  PropertiesService.getScriptProperties().setProperty("closedWeeks", JSON.stringify(list.sort()));
+  return dashboardWeeks(password);
+}
 
 function dashboardOrders(password) {
   auth_(password);
@@ -125,7 +193,8 @@ function order_(v, row) {
     flavour: String(v[COL.flavour - 1]), size: String(v[COL.size - 1]), qty: Number(v[COL.qty - 1]) || 1,
     total: String(v[COL.total - 1]), name: String(v[COL.name - 1]), contact: String(v[COL.contact - 1]),
     collection: String(v[COL.collection - 1]), notes: String(v[COL.notes - 1]),
-    link: String(v[COL.link - 1]), sent: String(v[COL.sent - 1]), date: String(date || "")
+    link: String(v[COL.link - 1]), sent: String(v[COL.sent - 1]), date: String(date || ""),
+    address: String(v[COL.address - 1] || "")
   };
 }
 
@@ -182,13 +251,13 @@ function requestPayment_(sheet, row) {
              "/" + amount + "?d=" + encodeURIComponent(id);
   var what = v[COL.qty - 1] + " x " + v[COL.flavour - 1] + " (" + v[COL.size - 1] + ")";
   var message = "Hi " + name + ", your " + SHOP_NAME + " order " + id + " is confirmed: " + what +
-                ", collection " + v[COL.collection - 1] + ".\n\nPlease pay " + v[COL.total - 1] +
+                ", " + v[COL.collection - 1] + ".\n\nPlease pay " + v[COL.total - 1] +
                 " here: " + link + "\n\nThank you!";
   sheet.getRange(row, COL.link).setValue(link);
 
   var contact = String(v[COL.contact - 1]).trim();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
-    MailApp.sendEmail({ to: contact, name: SHOP_NAME,
+    MailApp.sendEmail({ to: contact, name: SHOP_NAME, replyTo: ORDERS_EMAIL || undefined,
       subject: "Your " + SHOP_NAME + " order " + id + " is confirmed", body: message });
     sheet.getRange(row, COL.sent).setValue("Emailed " + Utilities.formatDate(new Date(),
       Session.getScriptTimeZone(), "d MMM, HH:mm"));
@@ -219,8 +288,7 @@ function phone_(s) {
 function testOrder() {
   doPost({ parameter: { id: "TEST-" + Date.now() % 100000, flavour: "Classic", size: "Solo slice (for one)",
     quantity: "1", total: "£7.50", name: "Test customer", contact: "07700 900000",
-    collection: "Today, 2pm", notes: "This is a test, cancel me",
-    collectionDate: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd") } });
+    collection: "Test order", notes: "This is a test, cancel me" } }, true);
 }
 
 function sheet_() {

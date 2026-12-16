@@ -8,9 +8,14 @@ When this is set up:
 
 It is free and takes about 15 minutes. You only do it once.
 
+## Before you start
+
+- Orders are taken **Monday to Wednesday** (UK time) for **Saturday**. To change the days, edit `ORDER_DAYS` and `COLLECTION_DAY` in `Code.gs` and `schedule` in the site's `src/js/config.js` (or ask Claude).
+- Delivery is offered within Diss and 2 miles around it, free in Diss. The area, fees and Saturday time slots are in `src/js/config.js`.
+
 ## 1. Make the Sheet
 
-1. Go to [sheets.new](https://sheets.new) (signed in to the Google account you want orders in).
+1. Sign in to Google as **tiermisuadmin@gmail.com** (sign out of other accounts first, or use a private window), then go to [sheets.new](https://sheets.new). Making the Sheet and script in that account means payment emails to customers come from it, and the orders stay in that account's Drive.
 2. Name it, for example **Tiermisu orders**.
 
 ## 2. Add the script
@@ -20,6 +25,7 @@ It is free and takes about 15 minutes. You only do it once.
 3. Fill in the settings near the top, between the quotes:
    - `MONZO_USERNAME`: the part after `monzo.me/` in your Monzo.me link (you'll find your link in the Monzo app, search for "Monzo.me"). For example `"tiermisu"`.
    - `DASHBOARD_PASSWORD`: a password for your dashboard, at least 8 characters. Don't reuse your Google or bank password.
+   - `ORDERS_EMAIL` is already `tiermisuadmin@gmail.com`. New-order emails go there, and when customers reply to a payment email, the reply goes there too.
    - Optional: set `EMAIL_ME` to `false` if you don't want an email for every new order.
 4. Click the **Save** icon (the floppy disk).
 5. Now add the dashboard page: in the left panel, click **+** next to **Files**, choose **HTML**, and name it exactly `Dashboard` (Apps Script adds `.html`). Delete what's in it, paste all of [`Dashboard.html`](Dashboard.html), and save.
@@ -60,6 +66,10 @@ Orders are grouped by collection day. Each day starts with **what to make**, for
    - Otherwise, tap **Copy pay link** and send it however you like.
 2. **Money arrives in Monzo** with that order number: tap **Mark paid**.
 3. **Customer collects:** tap **Mark collected**. It moves to **Done**.
+
+**Delivery orders** show the address (tap it for Google Maps), and each day's "what to make" box counts the deliveries.
+
+**Taking a week off:** tap **Weeks** at the top and switch that Saturday to **Closed**. The website then stops taking orders for that week and tells customers when orders open again. Switch it back to **Open** any time.
 
 **Cancel** needs two taps so you can't do it by accident. Cancelled orders can be restored from **Done**. The dashboard refreshes itself every minute, or tap ↻.
 

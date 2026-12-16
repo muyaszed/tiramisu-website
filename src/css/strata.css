@@ -284,13 +284,20 @@
 
   /* order details (order.mode "sheet"); the taller box stops sticking so the button stays reachable */
   .box:has(.details:not([hidden])){position:static}
-  .details input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--cream);
+  .details input,.details select{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--cream);
     background:rgba(247,236,218,.08);border:1.5px solid rgba(247,236,218,.3);border-radius:14px;padding:12px 14px}
   .details input::placeholder{color:rgba(247,236,218,.45)}
-  .details input:focus{outline:none;border-color:var(--cream)}
+  .details select{appearance:none;-webkit-appearance:none;min-height:48px;
+    background:rgba(247,236,218,.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f7ecda' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center}
+  .details select option{color:#2b160c}
+  .details input:focus,.details select:focus{outline:none;border-color:var(--cream)}
   .details input.bad{border-color:#f0a07a}
-  .details .when{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
-  .details input[type=date],.details input[type=time]{min-height:48px;color-scheme:dark;-webkit-appearance:none;appearance:none}
+  .details #oHow{margin-bottom:4px}
+  .area-msg{font-size:13px;line-height:1.45;margin:8px 0 0;opacity:.85}
+  .area-msg:empty{display:none}
+  .area-msg.bad{color:#f6b896;opacity:1}
+  .closed{margin-top:16px;padding:16px;border-radius:14px;background:rgba(247,236,218,.12);line-height:1.5}
+  .closed b{display:block;font-family:"Anton",sans-serif;font-weight:400;font-size:26px;margin-bottom:4px}
   .details .opt{text-transform:none;letter-spacing:0;font-weight:400;opacity:.8}
   .details .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
   .form-msg{font-size:13px;color:#f6b896;margin:12px 0 0;min-height:0}

@@ -7,7 +7,7 @@
 
   /* marquee */
   /* marquee: built from the flavours in config.js */
-  var words=(FLAVOURS||[]).map(function(f){return f.name+" ✦ "}).join("")+"Fresh daily ✦ Halal ✦ Alcohol free ✦ ";
+  var words=(FLAVOURS||[]).map(function(f){return f.name+" ✦ "}).join("")+"Made to order ✦ Halal ✦ Alcohol free ✦ ";
   Array.prototype.forEach.call(document.querySelectorAll(".brand-name"),function(el){if(CFG.brand)el.textContent=CFG.brand});
   /* each half of the track repeats the words enough times to be wider
      than any screen, so the band never shows an empty stretch */
@@ -663,7 +663,7 @@
   if(introT<1)requestAnimationFrame(introStep);
 
   /* ---------- menu builder ---------- */
-  var sel={flavour:0,size:0,qty:1};
+  var sel={flavour:0,size:0,qty:1},feeNow=0;   /* feeNow: delivery fee, when delivery is chosen */
   var mode=ORDER.mode||"copy";
   if(mode==="sheet"&&!ORDER.sheetUrl)mode="copy";   /* no Sheet connected yet */
   var grid=document.getElementById("flavourGrid");
@@ -703,7 +703,7 @@
     sizeSeg.querySelectorAll("button").forEach(function(el,i){el.classList.toggle("on",i===sel.size)});
     document.getElementById("boxFlavour").textContent=f.name+", "+f.tag.toLowerCase();
     document.getElementById("qtyOut").textContent=sel.qty;
-    document.getElementById("totalAmt").textContent=money(f.price*s.mult*sel.qty);
+    document.getElementById("totalAmt").textContent=money(f.price*s.mult*sel.qty+feeNow);
     document.getElementById("orderPreview").textContent=mode==="sheet"?
       sel.qty+" x "+f.name+" tiramisu ("+s.name+", "+s.note+")":orderText();
   }
@@ -738,42 +738,142 @@
       function(){copyBtn.textContent="Select the text above to copy"});
   });
 
+  /* ---------- weekly order window (config.js "schedule") ---------- */
+  var SCHED=CFG.schedule, DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], closedWeeks=[];
+  var orderDays=SCHED?(SCHED.orderDays||[]).map(function(d){return DAYS.indexOf(d)}):[];
+  var collectDay=SCHED?DAYS.indexOf(SCHED.collectionDay||"Sat"):6;
+  function ukToday(){                         /* today's date in the UK, as "2026-12-16" */
+    try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}
+    catch(e){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+  }
+  function utc(iso){var p=iso.split("-");return new Date(Date.UTC(+p[0],p[1]-1,+p[2]))}
+  function addDays(iso,n){var d=utc(iso);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+  function dow(iso){return utc(iso).getUTCDay()}
+  function collectFor(iso){return addDays(iso,(collectDay-dow(iso)+7)%7)}
+  function nice(iso,long){return utc(iso).toLocaleDateString("en-GB",{timeZone:"UTC",weekday:long?"long":"short",day:"numeric",month:"short"})}
+  function windowNow(){
+    var today=ukToday();
+    if(!SCHED)return{open:true,collect:""};
+    var open=orderDays.indexOf(dow(today))>=0&&closedWeeks.indexOf(collectFor(today))<0;
+    if(open)return{open:true,collect:collectFor(today)};
+    for(var i=1;i<80;i++){
+      var d=addDays(today,i);
+      if(orderDays.indexOf(dow(d))>=0&&closedWeeks.indexOf(collectFor(d))<0){
+        var last=Math.max.apply(null,orderDays);
+        return{open:false,from:d,to:addDays(d,last-dow(d)),collect:collectFor(d)};
+      }
+    }
+    return{open:false};
+  }
+  var closedBox=document.getElementById("orderClosed"),win=windowNow();
+  function applyWindow(){
+    win=windowNow();
+    closedBox.hidden=win.open;
+    copyBtn.hidden=!win.open;
+    if(!win.open){
+      form.hidden=true;thanks.hidden=true;
+      document.getElementById("orderClosedText").textContent=win.from?
+        "We take orders "+(win.from===win.to?"on "+nice(win.from):nice(win.from)+" to "+nice(win.to))+
+        ", for "+(DEL?"collection or delivery":"collection")+" on "+nice(win.collect,true)+".":
+        "Follow us for the next opening.";
+    }else if(mode==="sheet"&&!form.hidden&&dayLabel.dataset.day!==win.collect){setDay()}
+  }
+
   /* ---------- order straight to a Google Sheet (order.mode "sheet") ---------- */
   var form=document.getElementById("orderForm"),thanks=document.getElementById("orderThanks"),
-      formMsg=document.getElementById("orderMsg"),sending=false;
-  if(mode==="sheet"){
-    document.getElementById("menuLede").textContent="Pick a flavour, pick a size, and send us your order. We make it fresh, you collect it cold, everyone is happy.";
-    document.getElementById("orderNote").textContent="We confirm every order, then send you a link to pay. Gluten free needs 24 hours notice.";
-    form.addEventListener("submit",function(e){e.preventDefault();sheetClick()});
-    field("day").min=isoDay(new Date());
-  }
+      formMsg=document.getElementById("orderMsg"),sending=false,
+      dayLabel=document.getElementById("oDayLabel"),howSeg=document.getElementById("oHow"),
+      deliverBox=document.getElementById("oDeliver"),areaMsg=document.getElementById("oAreaMsg"),
+      DEL=CFG.delivery&&CFG.delivery.enabled?CFG.delivery:null,how="Collection",area=null;
   function field(n){return form.elements[n]}
-  function isoDay(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
-  function whenText(day,time){                /* "2026-12-20","14:00" → "Sun 20 Dec, 2pm" */
-    var p=day.split("-"),d=new Date(+p[0],p[1]-1,+p[2]),t=time.split(":"),h=+t[0];
-    var clock=(h%12||12)+(t[1]!=="00"?":"+t[1]:"")+(h<12?"am":"pm");
-    return d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+", "+clock;
+  function setDay(){
+    dayLabel.dataset.day=win.collect||"";
+    dayLabel.textContent=win.collect?(DEL?"":"Collect on ")+nice(win.collect,true):"Collection";
   }
+  if(mode==="sheet"){
+    document.getElementById("menuLede").textContent="Pick a flavour, pick a size, and send us your order. We make it fresh, you "+(DEL?"collect it or we deliver it":"collect it")+" cold, everyone is happy.";
+    var FULL={Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday",Sun:"Sunday"};
+    document.getElementById("orderNote").textContent=(SCHED?"Order "+FULL[SCHED.orderDays[0]]+" to "+FULL[SCHED.orderDays[SCHED.orderDays.length-1]]+
+      " for "+FULL[SCHED.collectionDay||"Sat"]+". ":"")+"We confirm every order, then send you a link to pay.";
+    form.addEventListener("submit",function(e){e.preventDefault();sheetClick()});
+    var slots=(SCHED&&SCHED.slots)||[];
+    field("slot").innerHTML='<option value="">Choose a time</option>'+slots.map(function(t){return "<option>"+t+"</option>"}).join("");
+    if(!slots.length){field("slot").hidden=true;document.getElementById("oSlotLabel").hidden=true}
+    if(DEL){
+      howSeg.hidden=false;
+      howSeg.addEventListener("click",function(e){
+        var b=e.target.closest("button");if(!b)return;
+        how=b.dataset.how;
+        howSeg.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});
+        deliverBox.hidden=how!=="Delivery";
+        feeNow=how==="Delivery"&&area&&area.ok?area.fee:0;render();
+        if(how==="Delivery")field("address").focus();
+      });
+      field("postcode").addEventListener("change",function(){checkArea()});
+    }
+    setDay();
+    /* closed weeks are set from the dashboard */
+    fetch(ORDER.sheetUrl+(ORDER.sheetUrl.indexOf("?")<0?"?":"&")+"schedule=1").then(function(r){return r.json()})
+      .then(function(j){if(j&&j.closed){closedWeeks=j.closed;applyWindow()}},function(){});
+  }
+  applyWindow();
+
+  /* Looks the postcode up on postcodes.io: free in town, nearbyFee within the radius, else collection only. */
+  function checkArea(){
+    var pc=field("postcode").value.replace(/\s+/g,"").toUpperCase();
+    area=null;feeNow=0;render();areaMsg.className="area-msg";
+    if(!pc){areaMsg.textContent="";return Promise.resolve()}
+    areaMsg.textContent="Checking your postcode…";
+    return fetch("https://api.postcodes.io/postcodes/"+encodeURIComponent(pc)).then(function(r){return r.json()}).then(function(j){
+      if(!j||j.status!==200||!j.result){area={ok:false,reason:"unknown"};
+        areaMsg.textContent="We could not find that postcode. Please check it.";areaMsg.className="area-msg bad";return}
+      var r=j.result,c=DEL.centre,toRad=Math.PI/180;
+      var a=Math.sin((r.latitude-c.lat)*toRad/2),b=Math.sin((r.longitude-c.lng)*toRad/2);
+      var miles=2*3958.8*Math.asin(Math.sqrt(a*a+Math.cos(c.lat*toRad)*Math.cos(r.latitude*toRad)*b*b));
+      var inTown=String(r.parish||"").toLowerCase().indexOf(DEL.town.toLowerCase())===0;
+      if(!inTown&&miles>DEL.radiusMiles){
+        area={ok:false,reason:"far",miles:miles};
+        areaMsg.textContent="Sorry, that is outside our delivery area ("+DEL.town+" and "+DEL.radiusMiles+" miles around). Please choose collection instead.";
+        areaMsg.className="area-msg bad";return}
+      var fee=inTown?(DEL.townFee||0):(DEL.nearbyFee||0);
+      area={ok:true,fee:fee,postcode:r.postcode,miles:miles,inTown:inTown};
+      areaMsg.textContent=fee?"We deliver there. Delivery is "+money(fee)+".":"We deliver there, and delivery is free.";
+      if(how==="Delivery"){feeNow=fee;render()}
+    },function(){
+      area={ok:true,fee:0,unchecked:true};   /* lookup failed: take the order, we check it by hand */
+      areaMsg.textContent="We could not check your postcode just now. We will confirm delivery when we confirm your order.";
+    });
+  }
+
   function sheetClick(){
     if(sending)return;
+    applyWindow();if(!win.open)return;
     if(!thanks.hidden){                       /* "Order something else" */
-      thanks.hidden=true;form.hidden=false;copyBtn.textContent="Place order";field("day").focus();return}
-    if(form.hidden){form.hidden=false;copyBtn.textContent="Place order";field("name").focus();return}
+      thanks.hidden=true;form.hidden=false;copyBtn.textContent="Place order";field("slot").focus();return}
+    if(form.hidden){form.hidden=false;setDay();copyBtn.textContent="Place order";field("name").focus();return}
+    var need=["name","contact"].concat(field("slot").hidden?[]:["slot"]).concat(how==="Delivery"?["address","postcode"]:[]);
     var missing=null;
-    ["name","contact","day","time"].forEach(function(n){
+    form.querySelectorAll(".bad").forEach(function(el){el.classList.remove("bad")});
+    need.forEach(function(n){
       var el=field(n),bad=!el.value.trim();el.classList.toggle("bad",bad);
       if(bad&&!missing)missing=el;
     });
-    if(missing){formMsg.textContent="Please add your name, an email or phone number, and when you will collect.";missing.focus();return}
-    if(field("day").value<isoDay(new Date())){field("day").classList.add("bad");
-      formMsg.textContent="Please pick a collection day from today onwards.";field("day").focus();return}
+    if(missing){formMsg.textContent=how==="Delivery"?"Please add your name, an email or phone number, a time, and your address and postcode.":
+      "Please add your name, an email or phone number, and a collection time.";missing.focus();return}
     formMsg.textContent="";
-    var f=FLAVOURS[sel.flavour],s=SIZES[sel.size];
+    if(how==="Delivery"){
+      if(!area){sending=true;checkArea().then(function(){sending=false;sheetClick()});return}
+      if(!area.ok){field("postcode").classList.add("bad");field("postcode").focus();return}
+    }
+    var f=FLAVOURS[sel.flavour],s=SIZES[sel.size],fee=how==="Delivery"?area.fee:0;
+    var slot=field("slot").hidden?"":field("slot").value;
     var data={
       id:"TM-"+Math.random().toString(36).slice(2,7).toUpperCase(),
-      flavour:f.name,size:s.name+" ("+s.note+")",quantity:sel.qty,total:money(f.price*s.mult*sel.qty),
+      flavour:f.name,size:s.name+" ("+s.note+")",quantity:sel.qty,total:money(f.price*s.mult*sel.qty+fee),
       name:field("name").value.trim(),contact:field("contact").value.trim(),
-      collection:whenText(field("day").value,field("time").value),collectionDate:field("day").value,
+      collection:(win.collect?nice(win.collect):"")+(slot?", "+slot:"")+(DEL?" · "+how:""),collectionDate:win.collect,
+      method:how,address:how==="Delivery"?field("address").value.trim()+", "+(area.postcode||field("postcode").value.trim().toUpperCase())+
+        (fee?" (delivery "+money(fee)+")":"")+(area.unchecked?" (postcode not checked)":""):"",
       notes:field("notes").value.trim(),
       website:field("website").value
     };
@@ -781,7 +881,8 @@
     var body=function(){return new URLSearchParams(data)};
     fetch(ORDER.sheetUrl,{method:"POST",body:body()})
       .then(function(r){return r.json()})
-      .then(function(j){if(j&&j.ok)ok();else failed()},
+      .then(function(j){if(j&&j.ok)ok();else if(j&&j.error==="closed"){sending=false;copyBtn.disabled=false;
+          copyBtn.textContent="Place order";closedWeeks=j.closed||closedWeeks;applyWindow()}else failed()},
         function(){
           /* The answer could not be read (a browser or network quirk). Send again without
              reading it; the Sheet ignores a second copy of the same order number. */
@@ -794,6 +895,7 @@
       var h=document.createElement("b");h.textContent="Thank you, "+data.name.split(" ")[0]+"!";
       var p=document.createElement("span");
       p.textContent="Order "+data.id+" is in: "+data.quantity+" x "+data.flavour+", "+data.total+
+        (data.collectionDate?", for "+(how==="Delivery"?"delivery":"collection")+" on "+nice(data.collectionDate,true)+(slot?", "+slot:""):"")+
         ". Once we confirm it, we will send a payment link to "+data.contact+".";
       thanks.appendChild(h);thanks.appendChild(p);thanks.hidden=false;
       copyBtn.textContent="Order something else";
@@ -801,7 +903,7 @@
     function failed(){
       sending=false;copyBtn.disabled=false;copyBtn.textContent="Place order";
       var text=orderText()+data.collection+"\nName: "+data.name+"\nContact: "+data.contact+
-        (data.notes?"\nNotes: "+data.notes:"");
+        (data.address?"\nDeliver to: "+data.address:"")+(data.notes?"\nNotes: "+data.notes:"");
       copyText(text,function(){formMsg.textContent="Sorry, that did not go through. Your order is copied, so you can paste it into a DM to us instead."},
         function(){formMsg.textContent="Sorry, that did not go through. Please try again, or send us your order by DM."});
     }

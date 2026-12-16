@@ -8,6 +8,7 @@
   :root{--espresso:#2b160c;--cocoa:#4a2413;--cream:#f7ecda;--cream2:#efe0c8;--caramel:#c47b3a;
     --new:#c47b3a;--confirmed:#3f6fa8;--paid:#4c7a2e;--collected:#8a7a6a;--cancelled:#a14a3a}
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   body{margin:0;background:var(--cream);color:var(--espresso);font:15px/1.45 Archivo,system-ui,sans-serif;
     -webkit-font-smoothing:antialiased}
   button{font:inherit;cursor:pointer}
@@ -59,6 +60,17 @@
   .ghost.armed{background:var(--cancelled);color:#fff}
   .acts button[disabled]{opacity:.5;cursor:progress}
   .copybox{width:100%;margin-top:8px;font:13px monospace;padding:8px;border-radius:8px;border:1px solid var(--cream2)}
+  .icon.wide{width:auto;padding:0 14px;font-size:14px;font-weight:700}
+  .icon.wide.on{background:var(--cream);color:var(--espresso)}
+  .addr{margin-top:6px;font-size:14px}
+  .addr a{color:inherit}
+  .wk{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:18px;padding:14px 16px;margin-top:10px}
+  .wk b{font:400 20px/1.1 Anton,sans-serif;text-transform:uppercase;display:block}
+  .wk small{font-size:13px;opacity:.65}
+  .wk button{flex:none;border:0;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;min-width:96px}
+  .wk .is-open{background:var(--paid);color:#fff}.wk .is-closed{background:var(--cancelled);color:#fff}
+  .wk.closed{opacity:.8}
+  .hint{font-size:14px;opacity:.7;margin:18px 2px 4px}
   .empty{text-align:center;opacity:.6;margin-top:60px}
   #login{max-width:340px;margin:70px auto;padding:0 18px}
   #login h2{font:400 34px/1 Anton,sans-serif;text-transform:uppercase;margin:0 0 14px}
@@ -72,7 +84,8 @@
 </head>
 <body>
 <header>
-  <div class="top"><h1 id="shop">Orders</h1><button class="icon" id="refresh" aria-label="Refresh" hidden>↻</button></div>
+  <div class="top"><h1 id="shop">Orders</h1>
+    <div><button class="icon wide" id="weeksBtn" hidden>Weeks</button> <button class="icon" id="refresh" aria-label="Refresh" hidden>↻</button></div></div>
   <nav id="tabs" hidden></nav>
 </header>
 
@@ -83,12 +96,13 @@
   <p class="err" id="loginErr"></p>
 </form>
 <main id="list" hidden></main>
+<main id="weeks" hidden></main>
 <div id="toast" role="status"></div>
 
 <script>
 (function(){
   "use strict";
-  var KEY="tiermisuDashPw", pw=localStorage.getItem(KEY)||"", data=null, view="todo", busy=false;
+  var KEY="tiermisuDashPw", pw=localStorage.getItem(KEY)||"", data=null, view="todo", busy=false, showingWeeks=false;
   var $=function(id){return document.getElementById(id)};
   var VIEWS=[["todo","To do",["New","Confirmed","Paid"]],["New","New",["New"]],["Confirmed","Awaiting payment",["Confirmed"]],
              ["Paid","Paid",["Paid"]],["done","Done",["Collected","Cancelled"]]];
@@ -110,7 +124,8 @@
     call("dashboardOrders").then(function(d){
       data=d;localStorage.setItem(KEY,pw);
       $("shop").innerHTML=esc(d.shop)+"<span>orders</span>";document.title=d.shop+" orders";
-      $("login").hidden=true;$("list").hidden=false;$("tabs").hidden=false;$("refresh").hidden=false;
+      $("login").hidden=true;$("refresh").hidden=false;$("weeksBtn").hidden=false;
+      if(!showingWeeks){$("list").hidden=false;$("tabs").hidden=false}
       render();
     },function(msg){
       if(/password|DASHBOARD_PASSWORD|Too many/.test(msg)){localStorage.removeItem(KEY);showLogin(fromLogin||/DASHBOARD|Too many/.test(msg)?msg:"")}
@@ -154,15 +169,17 @@
 
   /* what to make that day: every order not cancelled, whatever its status */
   function toMake(k){
-    var by={};
+    var by={},drops=0;
     data.orders.forEach(function(o){
       if(o.date!==k||o.status==="Cancelled")return;
+      if(o.address)drops++;
       var size=o.size.replace(/\s*\(.*\)\s*$/,"");
       by[o.flavour]=by[o.flavour]||{};by[o.flavour][size]=(by[o.flavour][size]||0)+o.qty;
     });
     var fl=Object.keys(by);if(!fl.length)return"";
     return '<div class="make">'+fl.map(function(f){
-      return "<div><b>"+esc(f)+"</b>: "+Object.keys(by[f]).map(function(s){return by[f][s]+" × "+esc(s)}).join(", ")+"</div>"}).join("")+"</div>";
+      return "<div><b>"+esc(f)+"</b>: "+Object.keys(by[f]).map(function(s){return by[f][s]+" × "+esc(s)}).join(", ")+"</div>"}).join("")+
+      (drops?"<div><b>Deliveries</b>: "+drops+"</div>":"")+"</div>";
   }
 
   function card(o){
@@ -191,6 +208,8 @@
       '<span class="pill '+esc(o.status)+'">'+esc(o.status==="Confirmed"?"Awaiting payment":o.status)+'</span></div>'+
       '<p class="what">'+o.qty+" × "+esc(o.flavour)+' <span style="opacity:.65">'+esc(o.size)+'</span><b>'+esc(o.total)+'</b></p>'+
       '<div class="meta"><span>'+contact+'</span><span>'+esc(o.id)+'</span></div>'+
+      (o.address?'<div class="addr">🚚 <a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.address.replace(/\s*\(.*$/,""))+
+        '" target="_blank" rel="noopener">'+esc(o.address)+'</a></div>':"")+
       (o.notes?'<div class="notes">'+esc(o.notes)+'</div>':"")+pay+
       (acts.length?'<div class="acts">'+acts.join("")+'</div>':"")+'</article>';
   }
@@ -223,6 +242,30 @@
     function show(){if(c.querySelector(".copybox"))return;var i=document.createElement("input");i.className="copybox";i.readOnly=true;
       i.value=text;c.appendChild(i);i.select();toast("Select and copy the link")}
   }
+
+  /* ---------- weeks: close a week so the website stops taking orders for it ---------- */
+  $("weeksBtn").addEventListener("click",function(){
+    showingWeeks=!showingWeeks;$("weeksBtn").classList.toggle("on",showingWeeks);
+    $("weeksBtn").textContent=showingWeeks?"Orders":"Weeks";
+    $("list").hidden=showingWeeks;$("tabs").hidden=showingWeeks;$("weeks").hidden=!showingWeeks;
+    window.scrollTo(0,0);
+    if(showingWeeks){$("weeks").innerHTML='<p class="hint">Loading…</p>';call("dashboardWeeks").then(renderWeeks,toast)}
+  });
+  function short(k){var p=k.split("-");return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}
+  function renderWeeks(weeks){
+    $("weeks").innerHTML='<p class="hint">Close a week and the website stops taking orders for it, and shows when orders open again. Orders already in stay as they are.</p>'+
+      weeks.map(function(w){
+        return '<div class="wk'+(w.closed?" closed":"")+'"><div><b>'+esc(short(w.date))+'</b><small>Orders '+esc(short(w.from))+' to '+esc(short(w.to))+
+          ' · '+w.orders+' order'+(w.orders===1?"":"s")+'</small></div>'+
+          '<button data-week="'+w.date+'" data-closed="'+(w.closed?1:0)+'" class="'+(w.closed?"is-closed":"is-open")+'">'+(w.closed?"Closed":"Open")+'</button></div>'}).join("");
+  }
+  $("weeks").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-week]");if(!b||busy)return;
+    var close=b.dataset.closed!=="1";busy=true;b.disabled=true;b.textContent="Saving…";
+    call("dashboardSetWeek",b.dataset.week,close).then(function(w){busy=false;renderWeeks(w);
+      toast(short(b.dataset.week)+(close?" is closed. The website won't take orders for it.":" is open for orders again."))},
+      function(msg){busy=false;toast(msg);call("dashboardWeeks").then(renderWeeks)});
+  });
 
   setInterval(function(){if(data&&!busy&&document.visibilityState==="visible")load()},60000);
   document.addEventListener("visibilitychange",function(){if(data&&document.visibilityState==="visible")load()});
