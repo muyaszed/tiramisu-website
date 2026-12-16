@@ -689,7 +689,7 @@
   function orderText(){
     var f=FLAVOURS[sel.flavour],s=SIZES[sel.size];
     var total=f.price*s.mult*sel.qty;
-    return "Hi "+(CFG.brand||"STAKT")+"! I would like to order:\n"+
+    return "Hi "+(CFG.brand||"Tiermisu")+"! I would like to order:\n"+
       sel.qty+" x "+f.name+" tiramisu ("+s.name+", "+s.note+")\n"+
       "Total: "+money(total)+"\n"+
       "Collection day and time: ";

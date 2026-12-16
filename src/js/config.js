@@ -1,9 +1,9 @@
 /* ==========================================================
-   STAKT site settings. This is the only file you need to edit
+   Tiermisu site settings. This is the only file you need to edit
    to change the menu, prices, currency or how orders are placed.
    ========================================================== */
 window.STRATA_CONFIG = {
-  brand: "STAKT",          /* used in the order message and the © line */
+  brand: "Tiermisu",        /* used in the order message and the © line */
   currencySymbol: "£",
 
   /* How the "Copy my order" button works:

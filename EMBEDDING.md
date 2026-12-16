@@ -11,7 +11,7 @@ Upload `index.html` to any static host: GitHub Pages (Settings → Pages → dep
 Host it as in option 1, then paste this into a custom HTML block on your platform. The iframe keeps the site's styles and your theme's styles from clashing.
 
 ```html
-<iframe src="https://YOUR-HOST/index.html" title="STAKT tiramisu"
+<iframe src="https://YOUR-HOST/index.html" title="Tiermisu tiramisu"
         style="width:100%;height:100vh;border:0;display:block" loading="lazy"></iframe>
 ```
 

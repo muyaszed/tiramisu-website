@@ -1,5 +1,5 @@
 /**
- * STAKT orders → Google Sheet
+ * Tiermisu orders → Google Sheet
  *
  * Paste this whole file into Extensions → Apps Script of your orders Sheet,
  * then deploy it as a web app (see SETUP.md). Each order placed on the website
@@ -63,7 +63,7 @@ function doPost(e) {
 
 /* Opening the web app URL in a browser shows this, so you can check it is live. */
 function doGet() {
-  return ContentService.createTextOutput("STAKT orders are connected. Orders from the website will appear in your Sheet.");
+  return ContentService.createTextOutput("Tiermisu orders are connected. Orders from the website will appear in your Sheet.");
 }
 
 /* Run this once from the editor to try it: it adds a test order row and sends the email. */
