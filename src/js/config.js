@@ -23,6 +23,29 @@ window.STRATA_CONFIG = {
     buttonLabel: ""          /* leave empty for the default label of each mode */
   },
 
+  /* When orders are taken. Days are Mon Tue Wed Thu Fri Sat Sun, in UK time.
+     Outside orderDays the order box says when the next window opens. To skip a
+     whole week, close it from your orders dashboard (needs order.mode "sheet").
+     If you change the days, change ORDER_DAYS and COLLECTION_DAY in Code.gs too. */
+  schedule: {
+    orderDays: ["Mon", "Tue", "Wed"],
+    collectionDay: "Sat",
+    slots: ["10am to 12pm", "12pm to 2pm", "2pm to 4pm"]   /* collection and delivery times */
+  },
+
+  /* Saturday delivery. The customer's postcode is looked up on postcodes.io:
+     inside the town (its parish is "town") delivery costs townFee. With radiusMiles
+     above 0, places within that distance of the centre point also get delivery, for
+     nearbyFee. Everyone else is asked to choose collection. */
+  delivery: {
+    enabled: true,
+    town: "Diss",
+    radiusMiles: 0,                         /* 0: Diss only for now. e.g. 2 to add 2 miles around */
+    centre: { lat: 52.3766, lng: 1.1086 },  /* Diss Market Place */
+    townFee: 0,                             /* free within Diss */
+    nearbyFee: 0                            /* e.g. 2.5 for £2.50, outside Diss but within radiusMiles */
+  },
+
   /* Prices are for one Solo slice. Image paths are relative to the page,
      or use full URLs from your platform's file/media library.
      buyUrl (for order.mode "link") can be one URL for the flavour, or one per
