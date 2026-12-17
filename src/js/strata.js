@@ -641,20 +641,26 @@
   }
   window.addEventListener("scroll",onScroll,{passive:true});
 
-  /* header bar: hidden while the slice is being built, shown at
-     the very top */
+  /* header bar: shown on the opening screen and whenever the visitor
+     scrolls up (anywhere on the page), so it is always back by the
+     time they reach the top. It slides away while scrolling down past
+     the opening screen, so it stays out of the way of the layers */
   var yearEl=document.getElementById("year");if(yearEl)yearEl.textContent=new Date().getFullYear();
   var topbar=document.querySelector(".topbar");
-  /* past the layer journey it comes back when scrolling up, on a
-     solid bar, so the menu is always one flick away */
-  var lastY=window.scrollY,journey=document.getElementById("layers");
+  var lastY=window.scrollY,upRun=0,downRun=0,journey=document.getElementById("layers");
   function updateTopbar(){
-    var y=window.scrollY,past=y>journey.offsetTop+journey.offsetHeight-80;
-    topbar.classList.toggle("hidden",y>4&&!(past&&y<lastY));
+    var y=Math.max(0,window.scrollY),dy=y-lastY,
+        nearTop=y<Math.min(window.innerHeight*0.5,360),
+        past=y>journey.offsetTop+journey.offsetHeight-80;
+    /* small runs, not single events, so trackpad jitter does not flicker it */
+    if(dy<0){upRun-=dy;downRun=0}else if(dy>0){downRun+=dy;upRun=0}
+    if(nearTop||upRun>12)topbar.classList.remove("hidden");
+    else if(downRun>12)topbar.classList.add("hidden");
     topbar.classList.toggle("solid",past);
+    /* away from the top, give it a backdrop so it reads over the layers */
+    topbar.classList.toggle("raised",!past&&y>4);
     lastY=y;
   }
-  updateTopbar();
   window.addEventListener("scroll",updateTopbar,{passive:true});
 
   window.addEventListener("resize",function(){measure();onScroll()});

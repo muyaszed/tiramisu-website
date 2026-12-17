@@ -38,9 +38,10 @@
   .topbar{position:fixed;inset:0 0 auto 0;z-index:50;display:flex;align-items:center;justify-content:space-between;
     padding:14px clamp(16px,4vw,40px);color:var(--espresso);
     transition:transform .35s ease,opacity .35s ease,visibility .35s;will-change:transform}
-  /* slides away as soon as scrolling starts in either direction;
-     it only comes back at the very top of the page */
+  /* slides away while scrolling down past the opening screen and
+     comes back on any scroll up, and always near the top */
   .topbar.hidden{transform:translateY(-110%);opacity:0;visibility:hidden;pointer-events:none}
+  .topbar.raised{background:rgba(247,236,218,.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 1px 0 rgba(43,22,12,.08)}
   .topbar.solid{color:#f7ecda;background:rgba(43,22,12,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .logo{display:inline-flex;text-decoration:none;color:inherit;border-radius:10px}
   /* the Tiermisu logo: tiramisu layers in a box, cream letters with a dark
@@ -1582,20 +1583,26 @@ window.STRATA_CONFIG = {
   }
   window.addEventListener("scroll",onScroll,{passive:true});
 
-  /* header bar: hidden while the slice is being built, shown at
-     the very top */
+  /* header bar: shown on the opening screen and whenever the visitor
+     scrolls up (anywhere on the page), so it is always back by the
+     time they reach the top. It slides away while scrolling down past
+     the opening screen, so it stays out of the way of the layers */
   var yearEl=document.getElementById("year");if(yearEl)yearEl.textContent=new Date().getFullYear();
   var topbar=document.querySelector(".topbar");
-  /* past the layer journey it comes back when scrolling up, on a
-     solid bar, so the menu is always one flick away */
-  var lastY=window.scrollY,journey=document.getElementById("layers");
+  var lastY=window.scrollY,upRun=0,downRun=0,journey=document.getElementById("layers");
   function updateTopbar(){
-    var y=window.scrollY,past=y>journey.offsetTop+journey.offsetHeight-80;
-    topbar.classList.toggle("hidden",y>4&&!(past&&y<lastY));
+    var y=Math.max(0,window.scrollY),dy=y-lastY,
+        nearTop=y<Math.min(window.innerHeight*0.5,360),
+        past=y>journey.offsetTop+journey.offsetHeight-80;
+    /* small runs, not single events, so trackpad jitter does not flicker it */
+    if(dy<0){upRun-=dy;downRun=0}else if(dy>0){downRun+=dy;upRun=0}
+    if(nearTop||upRun>12)topbar.classList.remove("hidden");
+    else if(downRun>12)topbar.classList.add("hidden");
     topbar.classList.toggle("solid",past);
+    /* away from the top, give it a backdrop so it reads over the layers */
+    topbar.classList.toggle("raised",!past&&y>4);
     lastY=y;
   }
-  updateTopbar();
   window.addEventListener("scroll",updateTopbar,{passive:true});
 
   window.addEventListener("resize",function(){measure();onScroll()});
