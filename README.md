@@ -16,6 +16,7 @@ It is plain HTML, CSS and JavaScript with no framework and no platform-specific 
 | `src/images/` | Product photos. |
 | `build.mjs` | Rebuilds `index.html` from `src/`. |
 | `google-sheet/` | Google Apps Script, orders dashboard and setup steps for receiving orders in your own Google Sheet. |
+| `CNAME` | The site's web address on GitHub Pages (`tiermisu.co.uk`). Change it here and in Settings → Pages if the main domain changes. |
 | `EMBEDDING.md` | How to put the site on Shopify, WooCommerce, Wix, Squarespace, BigCommerce, or any static host. |
 
 ## Editing
