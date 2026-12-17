@@ -16,8 +16,8 @@
  * "Dashboard" HTML file of this project.
  */
 
-var MONZO_USERNAME = "";      // your monzo.me name, e.g. "tiermisu" for monzo.me/tiermisu. Leave empty until you have one.
-var PAYMENT_NOTE = "We will be in touch shortly about how to pay.";  // sent instead of a pay link while MONZO_USERNAME is empty
+var MONZO_LINK = "https://monzo.com/pay/r/tiermisu_0LWXIemJLYWAV3";  // your Monzo payment link. Empty: no link yet
+var PAYMENT_NOTE = "We will be in touch shortly about how to pay.";  // sent instead of a pay link while MONZO_LINK is empty
 var SHOP_NAME = "Tiermisu";   // shown as the sender name and in messages to customers
 var DASHBOARD_PASSWORD = "";  // choose one (at least 8 characters) to open your orders dashboard
 var ORDERS_EMAIL = "tiermisuadmin@gmail.com";  // new orders go here, and customers' replies come here
@@ -163,7 +163,7 @@ function dashboardOrders(password) {
     var rows = sheet.getRange(2, 1, last - 1, HEADERS.length).getValues();
     for (var i = 0; i < rows.length; i++) if (rows[i][COL.id - 1]) orders.push(order_(rows[i], i + 2));
   }
-  return { shop: SHOP_NAME, monzo: !!MONZO_USERNAME, statuses: STATUSES, orders: orders };
+  return { shop: SHOP_NAME, monzo: !!MONZO_LINK, statuses: STATUSES, orders: orders };
 }
 
 function dashboardSetStatus(password, row, id, status) {
@@ -223,7 +223,7 @@ function setUp() {
   });
   ScriptApp.newTrigger("onStatusChange").forSpreadsheet(ss).onEdit().create();
   sheet_();
-  if (!MONZO_USERNAME) Logger.log("Next: add your monzo.me name to MONZO_USERNAME at the top, then save.");
+  if (!MONZO_LINK) Logger.log("Next: add your Monzo payment link to MONZO_LINK at the top, then save.");
 }
 
 /* Runs on every edit of the Sheet (once setUp has been run). */
@@ -242,16 +242,21 @@ function requestPayment_(sheet, row) {
   if (String(v[COL.status - 1]).trim().toLowerCase() !== "confirmed") return;
   if (v[COL.sent - 1]) return;                                  // already done
   var id = String(v[COL.id - 1]), name = String(v[COL.name - 1]).split(" ")[0];
-  var amount = amount_(v[COL.total - 1]), link = "";
-  if (MONZO_USERNAME && amount) {
-    link = "https://monzo.me/" + encodeURIComponent(MONZO_USERNAME.replace(/^.*monzo\.me\//, "").replace(/\/.*$/, "")) +
-           "/" + amount + "?d=" + encodeURIComponent(id);
-    sheet.getRange(row, COL.link).setValue(link);
+  var amount = amount_(v[COL.total - 1]);
+  var link = String(MONZO_LINK || "").trim(), prefilled = false;
+  var me = /^(?:https?:\/\/)?monzo\.me\/([^\/?#]+)/.exec(link);
+  if (me && amount) {                       // a monzo.me link can carry the amount and reference
+    link = "https://monzo.me/" + me[1] + "/" + amount + "?d=" + encodeURIComponent(id);
+    prefilled = true;
   }
+  if (link) sheet.getRange(row, COL.link).setValue(link);
   var what = v[COL.qty - 1] + " x " + v[COL.flavour - 1] + " (" + v[COL.size - 1] + ")";
   var message = "Hi " + name + ", your " + SHOP_NAME + " order " + id + " is confirmed: " + what +
                 ", " + v[COL.collection - 1] + ". Total " + v[COL.total - 1] + ".\n\n" +
-                (link ? "Please pay here: " + link + "\nPlease keep " + id + " as the payment reference." : PAYMENT_NOTE) +
+                (!link ? PAYMENT_NOTE : prefilled
+                  ? "Please pay here: " + link + "\nPlease keep " + id + " as the payment reference."
+                  : "Please pay " + v[COL.total - 1] + " here: " + link + "\n" +
+                    "Enter the amount " + v[COL.total - 1] + " and put " + id + " as the reference, so we can match it to your order.") +
                 "\n\nThank you!";
 
   var contact = String(v[COL.contact - 1]).trim();
