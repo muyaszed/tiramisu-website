@@ -15,7 +15,8 @@ It is plain HTML, CSS and JavaScript with no framework and no platform-specific 
 | `src/js/strata.js` | Animations and the "Build your box" order builder. |
 | `src/images/` | Product photos. |
 | `build.mjs` | Rebuilds `index.html` from `src/`. |
-| `google-sheet/` | Script and setup steps for receiving orders in your own Google Sheet. |
+| `google-sheet/` | Google Apps Script, orders dashboard and setup steps for receiving orders in your own Google Sheet. |
+| `CNAME` | The site's web address on GitHub Pages (`tiermisu.co.uk`). Change it here and in Settings → Pages if the main domain changes. |
 | `EMBEDDING.md` | How to put the site on Shopify, WooCommerce, Wix, Squarespace, BigCommerce, or any static host. |
 
 ## Editing
@@ -26,9 +27,11 @@ It is plain HTML, CSS and JavaScript with no framework and no platform-specific 
 
 ## How customers order
 
+Orders are taken Monday to Wednesday (UK time) for Saturday collection, or free Saturday delivery within Diss. The days, time slots and delivery area are `schedule` and `delivery` in `src/js/config.js`; a single week can be closed from the orders dashboard.
+
 Set `order.mode` in `src/js/config.js`:
 
-- `"sheet"` (set now): customers add their name, contact and collection time on the page, and the order goes straight into your Google Sheet, with an email to you. Follow `google-sheet/SETUP.md`, then paste the web app URL into `sheetUrl`. Until `sheetUrl` is filled in, the button behaves like `"copy"`.
+- `"sheet"` (set now): customers add their name, contact and collection time on the page, and the order goes straight into your Google Sheet, with an email to you. You manage orders from a phone-friendly dashboard, and confirming an order sends the customer a Monzo payment link. Follow `google-sheet/SETUP.md`, then paste the web app URL into `sheetUrl`. Until `sheetUrl` is filled in, the button behaves like `"copy"`.
 - `"copy"`: the button copies the order text so the customer can paste it into a DM.
 - `"link"`: the button sends the customer to your shop's product or cart page for the chosen flavour and size (set `buyUrl` on each flavour). This is how you connect the site to whatever ecommerce platform you use.
 - `"message"`: the button opens WhatsApp, email or similar with the order pre-written (set `messageUrl`).
