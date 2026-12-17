@@ -30,7 +30,7 @@ window.STRATA_CONFIG = {
      URL here and its email field name in emailField. Leave formUrl empty to
      hide the signup. */
   newsletter: {
-    formUrl: "https://assets.mailerlite.com/jsonp/2765706/forms/207009957196858436/subscribe",
+    formUrl: "https://assets.mailerlite.com/jsonp/2874441/forms/207108247383967230/subscribe",
     emailField: "fields[email]",
     extraFields: { "ml-submit": "1", "anticsrf": "true" },
     heading: "Hear about the monthly special first",
