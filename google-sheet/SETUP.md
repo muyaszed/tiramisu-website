@@ -23,7 +23,7 @@ It is free and takes about 15 minutes. You only do it once.
 1. In the Sheet, click **Extensions → Apps Script**. A new tab opens with some code in it.
 2. Delete everything in that code box. Open [`Code.gs`](Code.gs), copy all of it, and paste it in.
 3. Fill in the settings near the top, between the quotes:
-   - `MONZO_USERNAME`: leave it empty until your Monzo account is ready. Until then, confirming an order emails the customer a confirmation with `PAYMENT_NOTE` ("We will be in touch shortly about how to pay"), which you can change. Later, put the part after `monzo.me/` in your Monzo.me link here, for example `"tiermisu"`, and deploy a new version (see "If you change the script later"). Confirmed orders then get a pay link.
+   - `MONZO_LINK`: your Monzo payment link, already filled in as `https://monzo.com/pay/r/tiermisu_0LWXIemJLYWAV3`. When you confirm an order, the customer gets this link with their total and order number, and is asked to enter that amount and use the order number as the reference. Leave it empty (`""`) to send `PAYMENT_NOTE` instead.
    - `DASHBOARD_PASSWORD`: a password for your dashboard, at least 8 characters. Don't reuse your Google or bank password.
    - `ORDERS_EMAIL` is already `tiermisuadmin@gmail.com`. New-order emails go there, and when customers reply to a payment email, the reply goes there too.
    - Optional: set `EMAIL_ME` to `false` if you don't want an email for every new order.
@@ -85,5 +85,5 @@ Click **Deploy → Manage deployments**, click the pencil on your deployment, se
 - **The dashboard says to set DASHBOARD_PASSWORD:** fill it in (8+ characters), save, and deploy a new version as above.
 - **"Too many wrong passwords":** wait an hour, then try again.
 - **The customer sees "that did not go through":** their order was copied so they can DM it to you instead. Check the URL and try a test order.
-- **Confirming doesn't send a link:** a pay link is only sent once `MONZO_USERNAME` is filled in (and a new version deployed). Also check you ran **setUp**. The order card shows what happened.
+- **Confirming doesn't send a link:** a pay link is only sent once `MONZO_LINK` is filled in (and a new version deployed). Also check you ran **setUp**. The order card shows what happened.
 - **No emails:** look in spam. Google allows about 100 script emails a day on a free account. Orders still reach the Sheet either way.
