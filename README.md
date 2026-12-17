@@ -37,3 +37,7 @@ Set `order.mode` in `src/js/config.js`:
 - `"message"`: the button opens WhatsApp, email or similar with the order pre-written (set `messageUrl`).
 
 See `EMBEDDING.md` for example product and cart URLs on each platform.
+
+## Newsletter signup
+
+The footer has an email signup that sends people to the "Tiermisu newsletter" group in MailerLite (form "Tiermisu website signup", with double opt-in, so each person confirms by email). There is no backend and no API key in the page: the email is posted straight to the MailerLite form's subscribe URL, set in `newsletter.formUrl` in `src/js/config.js`. To use another provider, put its form URL there and its email field name in `emailField`. Leave `formUrl` empty to hide the signup.

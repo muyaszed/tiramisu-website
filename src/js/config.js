@@ -23,6 +23,20 @@ window.STRATA_CONFIG = {
     buttonLabel: ""          /* leave empty for the default label of each mode */
   },
 
+  /* Newsletter signup in the footer. formUrl is where the email is posted.
+     MailerLite (current): your embedded form's subscribe URL, from the form's
+     HTML code in MailerLite (Forms > Embedded forms > Overview > HTML), the
+     action="..." of the <form>. Any other provider works too: put its form
+     URL here and its email field name in emailField. Leave formUrl empty to
+     hide the signup. */
+  newsletter: {
+    formUrl: "https://assets.mailerlite.com/jsonp/2874441/forms/207108247383967230/subscribe",
+    emailField: "fields[email]",
+    extraFields: { "ml-submit": "1", "anticsrf": "true" },
+    heading: "Hear about the monthly special first",
+    thanks: "Almost there. Check your inbox and tap the link to confirm."
+  },
+
   /* When orders are taken. Days are Mon Tue Wed Thu Fri Sat Sun, in UK time.
      Outside orderDays the order box says when the next window opens. To skip a
      whole week, close it from your orders dashboard (needs order.mode "sheet").
