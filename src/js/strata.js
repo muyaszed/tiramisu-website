@@ -958,6 +958,23 @@
     nf.action=NEWS.formUrl;
     if(NEWS.heading&&!nf.closest("#launchNews"))document.getElementById("newsHead").textContent=NEWS.heading;
     nf.hidden=false;
+    /* Google's "I'm not a robot" tick, for a MailerLite form with reCAPTCHA switched on.
+       It is loaded only once someone starts typing an email, to keep the page light. */
+    var capKey=NEWS.recaptchaSiteKey,capBox=null,capId=null,capLoading=false;
+    function loadCaptcha(){
+      if(!capKey||capLoading)return;capLoading=true;
+      capBox=document.createElement("div");capBox.className="news-captcha";
+      nf.insertBefore(capBox,msg);
+      window.__newsCaptcha=function(){
+        capId=grecaptcha.render(capBox,{sitekey:capKey,theme:"dark",
+          callback:function(){if(/robot/.test(msg.textContent))msg.textContent=""}});
+      };
+      var sc=document.createElement("script");
+      sc.src="https://www.google.com/recaptcha/api.js?onload=__newsCaptcha&render=explicit";
+      sc.async=true;document.head.appendChild(sc);
+    }
+    function captchaToken(){return capId===null?"":grecaptcha.getResponse(capId)}
+    email.addEventListener("focus",loadCaptcha);email.addEventListener("input",loadCaptcha);
     nf.addEventListener("submit",function(e){
       e.preventDefault();
       if(busy)return;
@@ -965,16 +982,24 @@
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){
         email.classList.add("bad");msg.textContent="That email does not look quite right.";email.focus();return}
       email.classList.remove("bad");
+      var token="";
+      if(capKey){
+        loadCaptcha();token=captchaToken();
+        if(!token){msg.textContent="Please tick \u201cI\u2019m not a robot\u201d first.";return}
+      }
       var data=new URLSearchParams(NEWS.extraFields||{});
       data.set(NEWS.emailField||"email",v);
+      if(token)data.set("g-recaptcha-response",token);
       busy=true;btn.disabled=true;btn.textContent="Sending…";
       function done(){
         nf.classList.add("done");email.value="";
+        if(capBox)capBox.hidden=true;
         msg.textContent=NEWS.thanks||"Thank you, you are on the list.";
         btn.textContent="You are in";
       }
       function failed(text){
         busy=false;btn.disabled=false;btn.textContent="Keep me posted";
+        if(capId!==null)grecaptcha.reset(capId);     /* a tick only works once */
         msg.textContent=text||"Sorry, that did not go through. Please try again in a moment.";
       }
       /* Read the provider's answer so a refused signup shows as an error. If the answer

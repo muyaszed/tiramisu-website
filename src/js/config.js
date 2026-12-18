@@ -33,6 +33,9 @@ window.STRATA_CONFIG = {
     formUrl: "https://assets.mailerlite.com/jsonp/2874441/forms/207108247383967230/subscribe",
     emailField: "fields[email]",
     extraFields: { "ml-submit": "1", "anticsrf": "true" },
+    /* reCAPTCHA site key, needed when reCAPTCHA is ticked in the MailerLite form's
+       settings: copy data-sitekey="..." from the form's HTML code. Empty = no tick box. */
+    recaptchaSiteKey: "",
     heading: "Hear about the monthly special first",
     thanks: "Almost there. Check your inbox and tap the link to confirm."
   },

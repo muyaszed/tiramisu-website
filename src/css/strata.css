@@ -322,6 +322,8 @@
     transition:background-color .2s}
   .news button:hover{background:#a9622a}
   .news button[disabled]{cursor:default}
+  .news-captcha{display:flex;justify-content:center;margin-top:12px;min-height:78px}
+  @media(max-width:340px){.news-captcha{transform:scale(.88);transform-origin:center top}}
   footer .news-msg{margin:12px 0 0;font-size:13px;opacity:.65}
   .news.done .news-msg{opacity:1;color:var(--pink)}
   @media(max-width:420px){
@@ -338,5 +340,6 @@
   .countdown small{font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;opacity:.7}
   .launch-text{line-height:1.5;margin:0 0 6px;opacity:.85}
   .launch .news{margin:18px 0 0}
+  .launch .news-captcha{justify-content:flex-start}
   .launch .news h3{font-size:22px;margin:0 0 12px}
   .launch .news-msg{margin:10px 0 0;font-size:13px;opacity:.65}
