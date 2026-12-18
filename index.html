@@ -1976,15 +1976,25 @@ window.STRATA_CONFIG = {
       var data=new URLSearchParams(NEWS.extraFields||{});
       data.set(NEWS.emailField||"email",v);
       busy=true;btn.disabled=true;btn.textContent="Sending…";
-      /* no-cors: the provider gets the email, we just cannot read its answer */
-      fetch(NEWS.formUrl,{method:"POST",mode:"no-cors",body:data})
-        .then(function(){
-          nf.classList.add("done");email.value="";
-          msg.textContent=NEWS.thanks||"Thank you, you are on the list.";
-          btn.textContent="You are in";
-        },function(){
-          busy=false;btn.disabled=false;btn.textContent="Keep me posted";
-          msg.textContent="Sorry, that did not go through. Please try again in a moment.";
+      function done(){
+        nf.classList.add("done");email.value="";
+        msg.textContent=NEWS.thanks||"Thank you, you are on the list.";
+        btn.textContent="You are in";
+      }
+      function failed(text){
+        busy=false;btn.disabled=false;btn.textContent="Keep me posted";
+        msg.textContent=text||"Sorry, that did not go through. Please try again in a moment.";
+      }
+      /* Read the provider's answer so a refused signup shows as an error. If the answer
+         can't be read (the provider doesn't allow it), send it blind instead. */
+      fetch(NEWS.formUrl,{method:"POST",body:data,headers:{Accept:"application/json"}})
+        .then(function(r){return r.json().catch(function(){return {success:r.ok}})},function(){return null})
+        .then(function(j){
+          if(j===null)return fetch(NEWS.formUrl,{method:"POST",mode:"no-cors",body:data}).then(done,function(){failed()});
+          if(j&&j.success!==false&&!j.errors)return done();
+          var e=j&&j.errors,first=e&&(e.fields&&Object.values(e.fields)[0]||Object.values(e)[0]);
+          if(console&&console.warn)console.warn("Newsletter signup refused",j);
+          failed(Array.isArray(first)?first[0]:(j&&j.message)||null);
         });
     });
   })();
