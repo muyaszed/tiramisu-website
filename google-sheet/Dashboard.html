@@ -50,6 +50,9 @@
   .notes{margin-top:6px;font-size:14px;background:var(--cream);border-radius:10px;padding:6px 10px}
   .pay{margin-top:8px;font-size:13px;color:var(--confirmed);font-weight:600}
   .pay.warn{color:var(--cancelled)}
+  .cp{border:0;background:none;color:inherit;opacity:.45;padding:4px 6px;margin:-4px 0 -4px 2px;vertical-align:middle;line-height:0;border-radius:8px}
+  .cp:hover,.cp:focus-visible{opacity:1;background:var(--cream)}
+  .what .cp{margin-right:6px}
   .paylink{display:block;margin-top:12px;font-size:13px;font-weight:700}
   .paylink input{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;font-weight:400;padding:10px 12px;
     border-radius:12px;border:1.5px solid var(--cream2);background:var(--cream)}
@@ -219,15 +222,19 @@
     if(o.status==="Collected")acts.push(btn("ghost","Paid","Undo"));
     if(o.status==="Cancelled")acts.push(btn("ghost","New","Restore"));
     return '<article class="card '+esc(o.status)+'" data-row="'+o.row+'" data-id="'+esc(o.id)+'">'+
-      '<div class="row1"><div><div class="who">'+esc(o.name)+'</div><div class="when">'+esc(o.collection)+'</div></div>'+
+      '<div class="row1"><div><div class="who">'+esc(o.name)+cp(o.name,"Name")+'</div><div class="when">'+esc(o.collection)+'</div></div>'+
       '<span class="pill '+esc(o.status)+'">'+esc(o.status==="Confirmed"?"Awaiting payment":o.status)+'</span></div>'+
-      '<p class="what">'+o.qty+" × "+esc(o.flavour)+' <span style="opacity:.65">'+esc(o.size)+'</span><b>'+esc(o.total)+'</b></p>'+
-      '<div class="meta"><span>'+contact+'</span><span>'+esc(o.id)+'</span></div>'+
+      '<p class="what">'+o.qty+" × "+esc(o.flavour)+' <span style="opacity:.65">'+esc(o.size)+'</span>'+
+        cp(o.qty+" x "+o.flavour+" "+o.size,"Item")+'<b>'+esc(o.total)+'</b>'+cp(o.total.replace(/^[^\d]*/,""),"Total")+'</p>'+
+      '<div class="meta"><span>'+contact+'</span><span>'+esc(o.id)+cp(o.id,"Order number")+'</span></div>'+
       (o.address?'<div class="addr">🚚 <a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.address.replace(/\s*\(.*$/,""))+
         '" target="_blank" rel="noopener">'+esc(o.address)+'</a></div>':"")+
       (o.notes?'<div class="notes">'+esc(o.notes)+'</div>':"")+pay+pasteBox+
       (acts.length?'<div class="acts">'+acts.join("")+'</div>':"")+'</article>';
   }
+  function cp(text,what){return '<button class="cp" data-copy="'+esc(text)+'" data-what="'+esc(what)+'" aria-label="Copy '+esc(what.toLowerCase())+'" title="Copy">'+
+    '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/>'+
+    '<path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>'}
   function btn(cls,status,label){return '<button class="'+cls+'" data-set="'+status+'">'+esc(label)+'</button>'}
 
   /* ---------- actions ---------- */
@@ -235,7 +242,7 @@
   $("list").addEventListener("click",function(e){
     var b=e.target.closest("button");if(!b)return;
     var c=b.closest(".card");
-    if(b.dataset.copy){copy(b.dataset.copy,c);return}
+    if(b.dataset.copy){copy(b.dataset.copy,c,b.dataset.what);return}
     var li=c.querySelector(".paylink input"),link=li?li.value.trim():"";
     if(link&&!/^https:\/\/\S+$/.test(link)){toast("The payment link should start with https://");li.focus();return}
     if(b.dataset.sendlink){
@@ -261,11 +268,11 @@
             :o.name.split(" ")[0]+"'s order is now "+(o.status==="Confirmed"?"awaiting payment":o.status.toLowerCase()));
     },function(msg){busy=false;toast(msg);load()});
   });
-  function copy(text,c){
-    var done=function(){toast("Payment link copied")};
+  function copy(text,c,what){
+    var done=function(){toast((what||"Payment link")+" copied");};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,show);else show();
     function show(){if(c.querySelector(".copybox"))return;var i=document.createElement("input");i.className="copybox";i.readOnly=true;
-      i.value=text;c.appendChild(i);i.select();toast("Select and copy the link")}
+      i.value=text;c.appendChild(i);i.select();toast("Select and copy it")}
   }
 
   /* ---------- weeks: close a week so the website stops taking orders for it ---------- */
