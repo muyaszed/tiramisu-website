@@ -23,7 +23,7 @@ It is free and takes about 15 minutes. You only do it once.
 1. In the Sheet, click **Extensions → Apps Script**. A new tab opens with some code in it.
 2. Delete everything in that code box. Open [`Code.gs`](Code.gs), copy all of it, and paste it in.
 3. Fill in the settings near the top, between the quotes:
-   - `MONZO_LINK`: your Monzo payment link, already filled in as `https://monzo.com/pay/r/tiermisu_0LWXIemJLYWAV3`. When you confirm an order, the customer gets this link with their total and order number, and is asked to enter that amount and use the order number as the reference. Leave it empty (`""`) to send `PAYMENT_NOTE` instead.
+   - `MONZO_LINK`: leave it empty. Monzo Business payment links have a fixed amount, so you make a one-off link for each order and paste it in on the dashboard (see "Day to day").
    - `DASHBOARD_PASSWORD`: a password for your dashboard, at least 8 characters. Don't reuse your Google or bank password.
    - `ORDERS_EMAIL` is already `tiermisuadmin@gmail.com`. New-order emails go there, and when customers reply to a payment email, the reply goes there too.
    - Optional: set `EMAIL_ME` to `false` if you don't want an email for every new order.
@@ -60,10 +60,10 @@ Then place a test order on the live site and check that it shows up on the dashb
 
 Orders are grouped by collection day. Each day starts with **what to make**, for example "Classic: 4 × Solo slice, 1 × Party tray". Tabs at the top filter by stage: **To do**, **New**, **Awaiting payment**, **Paid** and **Done**.
 
-1. **New order:** tap **Confirm & send pay link** if you can make it.
-   - If the customer gave an **email**, they're emailed a Monzo link for the exact total, with the order number as the payment reference (like `monzo.me/tiermisu/15.00?d=TM-4K9QZ`).
+1. **New order:** in the Monzo Business app, make a one-off payment link (or invoice) for the order's total, with the order number as the reference. Copy the link, paste it into the order's **Monzo payment link** box, and tap **Confirm & send**.
+   - If the customer gave an **email**, they're emailed the link with their total and order number.
    - If they gave a **phone number**, tap **WhatsApp pay link**. WhatsApp opens with the message and link ready, so you just press send.
-   - Otherwise, tap **Copy pay link** and send it however you like.
+   - If you confirm without a link, the customer is told a payment link is coming. Paste it later in the same box and tap **Send pay link**.
 2. **Money arrives in Monzo** with that order number: tap **Mark paid**.
 3. **Customer collects:** tap **Mark collected**. It moves to **Done**.
 

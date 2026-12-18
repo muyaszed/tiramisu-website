@@ -50,6 +50,10 @@
   .notes{margin-top:6px;font-size:14px;background:var(--cream);border-radius:10px;padding:6px 10px}
   .pay{margin-top:8px;font-size:13px;color:var(--confirmed);font-weight:600}
   .pay.warn{color:var(--cancelled)}
+  .paylink{display:block;margin-top:12px;font-size:13px;font-weight:700}
+  .paylink input{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;font-weight:400;padding:10px 12px;
+    border-radius:12px;border:1.5px solid var(--cream2);background:var(--cream)}
+  .paylink input:focus{outline:none;border-color:var(--caramel);background:#fff}
   .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .acts button,.acts a{border:0;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;text-decoration:none;
     display:inline-flex;align-items:center}
@@ -201,10 +205,14 @@
       else if(o.link)pay='<p class="pay">Send the payment link yourself</p>';
       else if(o.sent)pay='<p class="pay warn">'+esc(o.sent)+'</p>';
     }
-    if(o.status==="New"){acts.push(btn("go","Confirmed","Confirm"+(data.monzo?" & send pay link":"")));acts.push(btn("ghost cancel","Cancelled","Cancel"))}
+    var linkBox=function(){return '<label class="paylink">Monzo payment link for '+esc(o.total)+
+      '<input type="url" inputmode="url" placeholder="Paste the link here" autocomplete="off"></label>'};
+    var pasteBox="";
+    if(o.status==="New"){pasteBox=linkBox();acts.push(btn("go","Confirmed","Confirm & send"));acts.push(btn("ghost cancel","Cancelled","Cancel"))}
     if(o.status==="Confirmed"){
       if(wa)acts.push('<a class="wa" href="'+esc(o.sent)+'" target="_blank" rel="noopener">'+(o.link?"WhatsApp pay link":"WhatsApp them")+'</a>');
       if(o.link&&!/^Emailed/.test(o.sent))acts.push('<button class="ghost" data-copy="'+esc(o.link)+'">Copy pay link</button>');
+      if(!o.link){pasteBox=linkBox();acts.unshift('<button class="go" data-sendlink="1">Send pay link</button>')}
       acts.push(btn("go paid","Paid","Mark paid"));acts.push(btn("ghost cancel","Cancelled","Cancel"));
     }
     if(o.status==="Paid")acts.push(btn("go coll","Collected","Mark collected"));
@@ -217,7 +225,7 @@
       '<div class="meta"><span>'+contact+'</span><span>'+esc(o.id)+'</span></div>'+
       (o.address?'<div class="addr">🚚 <a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.address.replace(/\s*\(.*$/,""))+
         '" target="_blank" rel="noopener">'+esc(o.address)+'</a></div>':"")+
-      (o.notes?'<div class="notes">'+esc(o.notes)+'</div>':"")+pay+
+      (o.notes?'<div class="notes">'+esc(o.notes)+'</div>':"")+pay+pasteBox+
       (acts.length?'<div class="acts">'+acts.join("")+'</div>':"")+'</article>';
   }
   function btn(cls,status,label){return '<button class="'+cls+'" data-set="'+status+'">'+esc(label)+'</button>'}
@@ -228,6 +236,16 @@
     var b=e.target.closest("button");if(!b)return;
     var c=b.closest(".card");
     if(b.dataset.copy){copy(b.dataset.copy,c);return}
+    var li=c.querySelector(".paylink input"),link=li?li.value.trim():"";
+    if(link&&!/^https:\/\/\S+$/.test(link)){toast("The payment link should start with https://");li.focus();return}
+    if(b.dataset.sendlink){
+      if(busy)return;if(!link){toast("Paste the payment link first");li.focus();return}
+      busy=true;c.querySelectorAll("button").forEach(function(x){x.disabled=true});b.textContent="Sending…";
+      call("dashboardSendLink",+c.dataset.row,c.dataset.id,link).then(function(o){
+        data.orders=data.orders.map(function(x){return x.row===o.row?o:x});busy=false;render();
+        toast(/^Emailed/.test(o.sent)?"Payment link emailed to "+o.name.split(" ")[0]:"Now send the WhatsApp message")},
+        function(msg){busy=false;toast(msg);load()});
+      return}
     if(!b.dataset.set||busy)return;
     if(b.classList.contains("cancel")&&!b.classList.contains("armed")){   /* tap twice to cancel */
       b.classList.add("armed");b.textContent="Tap again to cancel";
@@ -235,7 +253,7 @@
     var status=b.dataset.set;busy=true;
     c.querySelectorAll("button").forEach(function(x){x.disabled=true});
     b.textContent=status==="Confirmed"?"Sending…":"Saving…";
-    call("dashboardSetStatus",+c.dataset.row,c.dataset.id,status).then(function(o){
+    call("dashboardSetStatus",+c.dataset.row,c.dataset.id,status,status==="Confirmed"?link:"").then(function(o){
       data.orders=data.orders.map(function(x){return x.row===o.row?o:x});
       busy=false;render();
       toast(status==="Confirmed"?(/^Emailed/.test(o.sent)?"Confirmed. "+(o.link?"Payment link":"Confirmation")+" emailed to "+o.name.split(" ")[0]:
@@ -293,7 +311,8 @@
       function(msg){busy=false;toast(msg);call("dashboardWeeks").then(renderWeeks)});
   });
 
-  setInterval(function(){if(data&&!busy&&document.visibilityState==="visible")load()},60000);
+  function typing(){return [].some.call(document.querySelectorAll(".paylink input"),function(i){return i.value||i===document.activeElement})}
+  setInterval(function(){if(data&&!busy&&!typing()&&document.visibilityState==="visible")load()},60000);
   document.addEventListener("visibilitychange",function(){if(data&&document.visibilityState==="visible")load()});
   load();
 })();

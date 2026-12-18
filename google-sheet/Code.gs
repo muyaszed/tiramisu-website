@@ -16,8 +16,10 @@
  * "Dashboard" HTML file of this project.
  */
 
-var MONZO_LINK = "https://monzo.com/pay/r/tiermisu_0LWXIemJLYWAV3";  // your Monzo payment link. Empty: no link yet
-var PAYMENT_NOTE = "We will be in touch shortly about how to pay.";  // sent instead of a pay link while MONZO_LINK is empty
+// Payment: make a one-off Monzo payment link for each order's total, and paste it
+// into the order on your dashboard when you confirm. The customer is emailed it.
+var MONZO_LINK = "";          // optional: one link used for every order (a monzo.me link gets the amount filled in)
+var PAYMENT_NOTE = "We will send you a payment link shortly.";  // sent when you confirm without a link
 var SHOP_NAME = "Tiermisu";   // shown as the sender name and in messages to customers
 var DASHBOARD_PASSWORD = "";  // choose one (at least 8 characters) to open your orders dashboard
 var ORDERS_EMAIL = "tiermisuadmin@gmail.com";  // new orders go here, and customers' replies come here
@@ -190,12 +192,13 @@ function dashboardOrders(password) {
     var rows = sheet.getRange(2, 1, last - 1, HEADERS.length).getValues();
     for (var i = 0; i < rows.length; i++) if (rows[i][COL.id - 1]) orders.push(order_(rows[i], i + 2));
   }
-  return { shop: SHOP_NAME, monzo: !!MONZO_LINK, statuses: STATUSES, orders: orders };
+  return { shop: SHOP_NAME, monzo: !!MONZO_LINK, pasteLinks: true, statuses: STATUSES, orders: orders };
 }
 
-function dashboardSetStatus(password, row, id, status) {
+function dashboardSetStatus(password, row, id, status, payLink) {
   auth_(password);
   if (STATUSES.indexOf(status) < 0) throw new Error("Unknown status");
+  payLink = checkLink_(payLink);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -204,11 +207,37 @@ function dashboardSetStatus(password, row, id, status) {
       throw new Error("The Sheet changed. Refresh and try again.");
     }
     sheet.getRange(row, COL.status).setValue(status);
-    if (status === "Confirmed") requestPayment_(sheet, row);
+    if (status === "Confirmed") requestPayment_(sheet, row, payLink);
     return order_(sheet.getRange(row, 1, 1, HEADERS.length).getValues()[0], row);
   } finally {
     lock.releaseLock();
   }
+}
+
+/* Sends (or re-sends) a payment link for an order that is already confirmed. */
+function dashboardSendLink(password, row, id, payLink) {
+  auth_(password);
+  payLink = checkLink_(payLink);
+  if (!payLink) throw new Error("Paste the payment link first");
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sheet = sheet_();
+    if (String(sheet.getRange(row, COL.id).getValue()) !== id) {
+      throw new Error("The Sheet changed. Refresh and try again.");
+    }
+    sheet.getRange(row, COL.sent).setValue("");
+    requestPayment_(sheet, row, payLink);
+    return order_(sheet.getRange(row, 1, 1, HEADERS.length).getValues()[0], row);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function checkLink_(link) {
+  link = String(link || "").trim();
+  if (link && !/^https:\/\/[^\s"<>]{4,490}$/.test(link)) throw new Error("That doesn't look like a payment link. It should start with https://");
+  return link;
 }
 
 function order_(v, row) {
@@ -250,7 +279,6 @@ function setUp() {
   });
   ScriptApp.newTrigger("onStatusChange").forSpreadsheet(ss).onEdit().create();
   sheet_();
-  if (!MONZO_LINK) Logger.log("Next: add your Monzo payment link to MONZO_LINK at the top, then save.");
 }
 
 /* Runs on every edit of the Sheet (once setUp has been run). */
@@ -264,14 +292,14 @@ function onStatusChange(e) {
 }
 
 /* Sends the payment link for one row if it is Confirmed and has not been sent yet. */
-function requestPayment_(sheet, row) {
+function requestPayment_(sheet, row, payLink) {
   var v = sheet.getRange(row, 1, 1, HEADERS.length).getValues()[0];
   if (String(v[COL.status - 1]).trim().toLowerCase() !== "confirmed") return;
   if (v[COL.sent - 1]) return;                                  // already done
   var id = String(v[COL.id - 1]), name = String(v[COL.name - 1]).split(" ")[0];
   var amount = amount_(v[COL.total - 1]);
-  var link = String(MONZO_LINK || "").trim(), prefilled = false;
-  var me = /^(?:https?:\/\/)?monzo\.me\/([^\/?#]+)/.exec(link);
+  var link = payLink || String(MONZO_LINK || "").trim(), prefilled = !!payLink;
+  var me = payLink ? null : /^(?:https?:\/\/)?monzo\.me\/([^\/?#]+)/.exec(link);
   if (me && amount) {                       // a monzo.me link can carry the amount and reference
     link = "https://monzo.me/" + me[1] + "/" + amount + "?d=" + encodeURIComponent(id);
     prefilled = true;
@@ -281,7 +309,7 @@ function requestPayment_(sheet, row) {
   var message = "Hi " + name + ", your " + SHOP_NAME + " order " + id + " is confirmed: " + what +
                 ", " + v[COL.collection - 1] + ". Total " + v[COL.total - 1] + ".\n\n" +
                 (!link ? PAYMENT_NOTE : prefilled
-                  ? "Please pay here: " + link + "\nPlease keep " + id + " as the payment reference."
+                  ? "Please pay " + v[COL.total - 1] + " here: " + link + "\nIf it asks for a reference, please use " + id + "."
                   : "Please pay " + v[COL.total - 1] + " here: " + link + "\n" +
                     "Enter the amount " + v[COL.total - 1] + " and put " + id + " as the reference, so we can match it to your order.") +
                 "\n\nThank you!";
