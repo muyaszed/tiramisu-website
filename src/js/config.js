@@ -43,6 +43,7 @@ window.STRATA_CONFIG = {
      If you change the days, change ORDER_DAYS and COLLECTION_DAY in Code.gs too. */
   schedule: {
     orderDays: ["Mon", "Tue", "Wed"],
+    opensFrom: "2027-01-18",   /* no orders before this day; your dashboard can change it */
     collectionDay: "Sat",
     slots: ["10am to 12pm", "12pm to 2pm", "2pm to 4pm"]   /* collection and delivery times */
   },

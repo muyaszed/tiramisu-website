@@ -439,6 +439,12 @@
   <div class="builder">
     <div class="flavours" id="flavourGrid"></div>
     <aside class="box" aria-label="Your order">
+      <div class="launch" id="launchBox" hidden>
+        <h3 class="anton">Opening soon</h3>
+        <div class="countdown" id="countdown" aria-live="off"></div>
+        <p class="launch-text" id="launchText"></p>
+        <div id="launchNews"></div>
+      </div>
       <h3 class="anton">Your box</h3>
       <p class="sub" id="boxFlavour">Classic, the original</p>
       <label>Size</label>
@@ -476,6 +482,7 @@
         <p class="form-msg" id="orderMsg" role="alert"></p>
       </form>
       <div class="thanks" id="orderThanks" hidden role="status"></div>
+      <p class="test-note" id="orderTest" hidden>We are testing our ordering. Test orders won't be made.</p>
       <div class="closed" id="orderClosed" hidden role="status"><b>Orders are closed</b><span id="orderClosedText"></span></div>
       <button class="copy-btn" id="copyBtn">Copy my order</button>
       <p class="note" id="orderNote">Paste it into a DM to order. Gluten free needs 24 hours notice.</p>

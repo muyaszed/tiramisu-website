@@ -70,6 +70,10 @@
   .wk button{flex:none;border:0;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;min-width:96px}
   .wk .is-open{background:var(--paid);color:#fff}.wk .is-closed{background:var(--cancelled);color:#fff}
   .wk.closed{opacity:.8}
+  .test-banner{margin:0;background:var(--caramel);color:#fff;text-align:center;font-weight:700;font-size:14px;padding:8px 14px}
+  .wk.test{outline:2px solid var(--caramel)}
+  .wk input[type=date]{display:block;margin-top:8px;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--cream2);background:#fff}
+  .wk .ghost{background:var(--cream);color:var(--espresso)}
   .hint{font-size:14px;opacity:.7;margin:18px 2px 4px}
   .empty{text-align:center;opacity:.6;margin-top:60px}
   #login{max-width:340px;margin:70px auto;padding:0 18px}
@@ -95,6 +99,7 @@
   <button>Open</button>
   <p class="err" id="loginErr"></p>
 </form>
+<p id="testBanner" class="test-banner" hidden>Test mode is on: the website takes orders every day. Turn it off under Weeks.</p>
 <main id="list" hidden></main>
 <main id="weeks" hidden></main>
 <div id="toast" role="status"></div>
@@ -127,6 +132,7 @@
       $("login").hidden=true;$("refresh").hidden=false;$("weeksBtn").hidden=false;
       if(!showingWeeks){$("list").hidden=false;$("tabs").hidden=false}
       render();
+      if(!settings)call("dashboardWeeks").then(function(r){settings=r;banner()},function(){});
     },function(msg){
       if(/password|DASHBOARD_PASSWORD|Too many/.test(msg)){localStorage.removeItem(KEY);showLogin(fromLogin||/DASHBOARD|Too many/.test(msg)?msg:"")}
       else toast(msg);
@@ -253,13 +259,32 @@
     if(showingWeeks){$("weeks").innerHTML='<p class="hint">Loading…</p>';call("dashboardWeeks").then(renderWeeks,toast)}
   });
   function short(k){var p=k.split("-");return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}
-  function renderWeeks(weeks){
-    $("weeks").innerHTML='<p class="hint">Close a week and the website stops taking orders for it, and shows when orders open again. Orders already in stay as they are.</p>'+
+  function renderWeeks(r){
+    var weeks=r.weeks;settings=r;banner();
+    $("weeks").innerHTML=
+      '<div class="wk'+(r.testOpen?" test":"")+'"><div><b>Test mode</b><small>'+(r.testOpen?"On: the website takes orders every day, marked TEST ORDER. Turn it off when you're done.":"Off. Turn it on to try ordering on any day.")+'</small></div>'+
+        '<button id="testBtn" class="'+(r.testOpen?"is-closed":"ghost")+'">'+(r.testOpen?"Turn off":"Turn on")+'</button></div>'+
+      '<div class="wk"><div><b>Orders open from</b><small>No orders before this day (except in test mode).</small>'+
+        '<input type="date" id="opensFrom" value="'+esc(r.opensFrom||"")+'"></div><button id="opensBtn" class="ghost">Save</button></div>'+
+      '<p class="hint">Close a week and the website stops taking orders for it, and shows when orders open again. Orders already in stay as they are.</p>'+
       weeks.map(function(w){
         return '<div class="wk'+(w.closed?" closed":"")+'"><div><b>'+esc(short(w.date))+'</b><small>Orders '+esc(short(w.from))+' to '+esc(short(w.to))+
           ' · '+w.orders+' order'+(w.orders===1?"":"s")+'</small></div>'+
           '<button data-week="'+w.date+'" data-closed="'+(w.closed?1:0)+'" class="'+(w.closed?"is-closed":"is-open")+'">'+(w.closed?"Closed":"Open")+'</button></div>'}).join("");
   }
+  var settings=null;
+  function banner(){$("testBanner").hidden=!(settings&&settings.testOpen)}
+  function saveSettings(testOpen,from,msg){
+    busy=true;call("dashboardSetSettings",testOpen,from).then(function(r){busy=false;renderWeeks(r);toast(msg)},
+      function(m){busy=false;toast(m);call("dashboardWeeks").then(renderWeeks)});
+  }
+  $("weeks").addEventListener("click",function(e){
+    if(busy||!settings)return;
+    if(e.target.id==="testBtn"){var on=!settings.testOpen;e.target.textContent="Saving…";
+      saveSettings(on,settings.opensFrom,on?"Test mode is on. The website takes orders today.":"Test mode is off. Ordering follows your normal days.");return}
+    if(e.target.id==="opensBtn"){var v=$("opensFrom").value;e.target.textContent="Saving…";
+      saveSettings(settings.testOpen,v,v?"Orders open from "+short(v)+".":"No start date: orders follow your normal days.");return}
+  });
   $("weeks").addEventListener("click",function(e){
     var b=e.target.closest("button[data-week]");if(!b||busy)return;
     var close=b.dataset.closed!=="1";busy=true;b.disabled=true;b.textContent="Saving…";

@@ -29,6 +29,7 @@ var SHEET_NAME = "Orders";    // the tab the orders go into (it is created if mi
 var ORDER_DAYS = [1, 2, 3];   // Monday to Wednesday
 var COLLECTION_DAY = 6;       // Saturday
 var TIME_ZONE = "Europe/London";
+var OPENS_FROM = "2027-01-18"; // no orders before this day (change it from the dashboard's Weeks screen)
 
 var HEADERS = ["Received", "Order no.", "Status", "Flavour", "Size", "Quantity", "Total",
                "Name", "Email or phone", "Collection", "Notes", "Payment link", "Payment request", "Collection date",
@@ -54,7 +55,8 @@ function doPost(e, test) {
     notes:      clean_(p.notes, 300)
   };
   var w = orderWindow_();
-  if (!w.open && !test) return reply_({ ok: false, error: "closed", closed: closedWeeks_() });
+  if (!w.open && !test) return reply_(publicSchedule_({ ok: false, error: "closed" }));
+  if (w.testing) order.notes = ("TEST ORDER " + order.notes).trim();
   order.date = w.collect;                                 // always this week's collection day
   if (!order.name || !order.contact || !order.flavour) {
     return reply_({ ok: false, error: "missing details" });
@@ -93,9 +95,9 @@ function doPost(e, test) {
 }
 
 /* Opening the web app link shows the orders dashboard. The website also asks it
-   (with ?schedule=1) which weeks are closed. */
+   (with ?schedule=1) which weeks are closed, when orders open and if test mode is on. */
 function doGet(e) {
-  if (e && e.parameter && e.parameter.schedule) return reply_({ closed: closedWeeks_() });
+  if (e && e.parameter && e.parameter.schedule) return reply_(publicSchedule_({}));
   return HtmlService.createHtmlOutputFromFile("Dashboard")
     .setTitle(SHOP_NAME + " orders")
     .addMetaTag("viewport", "width=device-width, initial-scale=1");
@@ -121,9 +123,24 @@ function closedWeeks_() {
   return list.filter(function (d) { return d >= today; });
 }
 
+/* Test mode lets orders in on any day, for trying the whole flow before launch. */
+function settings_() {
+  var p = PropertiesService.getScriptProperties();
+  var from = p.getProperty("opensFrom");
+  return { testOpen: p.getProperty("testOpen") === "1", opensFrom: from === null ? OPENS_FROM : from };
+}
+
+function publicSchedule_(obj) {
+  var st = settings_();
+  obj.closed = closedWeeks_(); obj.testOpen = st.testOpen; obj.opensFrom = st.opensFrom;
+  return obj;
+}
+
 function orderWindow_() {
-  var today = today_(), collect = collectFor_(today);
-  return { open: ORDER_DAYS.indexOf(weekday_(today)) >= 0 && closedWeeks_().indexOf(collect) < 0,
+  var today = today_(), collect = collectFor_(today), st = settings_();
+  if (st.testOpen) return { open: true, collect: collect, testing: true };
+  return { open: (!st.opensFrom || today >= st.opensFrom) &&
+                 ORDER_DAYS.indexOf(weekday_(today)) >= 0 && closedWeeks_().indexOf(collect) < 0,
            collect: collect };
 }
 
@@ -144,7 +161,17 @@ function dashboardWeeks(password) {
                  from: addDays_(d, Math.min.apply(null, ORDER_DAYS) - COLLECTION_DAY),
                  to: addDays_(d, Math.max.apply(null, ORDER_DAYS) - COLLECTION_DAY) });
   }
-  return weeks;
+  var st = settings_();
+  return { weeks: weeks, testOpen: st.testOpen, opensFrom: st.opensFrom };
+}
+
+function dashboardSetSettings(password, testOpen, opensFrom) {
+  auth_(password);
+  if (opensFrom && !/^\d{4}-\d{2}-\d{2}$/.test(opensFrom)) throw new Error("Bad date");
+  var p = PropertiesService.getScriptProperties();
+  p.setProperty("testOpen", testOpen ? "1" : "0");
+  p.setProperty("opensFrom", opensFrom || "");
+  return dashboardWeeks(password);
 }
 
 function dashboardSetWeek(password, date, closed) {

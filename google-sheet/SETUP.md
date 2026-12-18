@@ -69,6 +69,8 @@ Orders are grouped by collection day. Each day starts with **what to make**, for
 
 **Delivery orders** show the address (tap it for Google Maps), and each day's "what to make" box counts the deliveries.
 
+**Before launch and testing:** under **Weeks**, **Orders open from** is set to Monday 18 Jan 2027. Until then, the website shows a countdown and the newsletter signup instead of the order box. To try the whole flow before then, turn **Test mode** on. The website then takes orders on any day, marked TEST ORDER, and the dashboard shows an orange banner. Turn it off when you're done.
+
 **Taking a week off:** tap **Weeks** at the top and switch that Saturday to **Closed**. The website then stops taking orders for that week and tells customers when orders open again. Switch it back to **Open** any time.
 
 **Cancel** needs two taps so you can't do it by accident. Cancelled orders can be restored from **Done**. The dashboard refreshes itself every minute, or tap ↻.
