@@ -22,6 +22,7 @@ var MONZO_LINK = "";          // optional: one link used for every order (a monz
 var PAYMENT_NOTE = "We will send you a payment link shortly.";  // sent when you confirm without a link
 var SHOP_NAME = "Tiermisu";   // shown as the sender name and in messages to customers
 var DASHBOARD_PASSWORD = "";  // choose one (at least 8 characters) to open your orders dashboard
+var DASHBOARD_URL = "https://script.google.com/macros/s/AKfycbzY3bDI390-rY1DOtsJITZt6_qqIjNoNFlNFXTv6sPLxs9E56ywIXV5aInh-MyDkbzw/exec";  // your dashboard link, put in new-order emails
 var ORDERS_EMAIL = "tiermisuadmin@gmail.com";  // new orders go here, and customers' replies come here
 var EMAIL_ME = true;          // true: email ORDERS_EMAIL every new order. false: Sheet only.
 var SHEET_NAME = "Orders";    // the tab the orders go into (it is created if missing)
@@ -90,7 +91,8 @@ function doPost(e, test) {
         "When: " + order.collection + "\n" +
         (order.address ? "Deliver to: " + order.address + "\n" : "") +
         (order.notes ? "Notes: " + order.notes + "\n" : "") +
-        "\nAll orders: " + SpreadsheetApp.getActiveSpreadsheet().getUrl());
+        "\nOpen your dashboard: " + dashboardUrl_() + "\n" +
+        "Sheet: " + SpreadsheetApp.getActiveSpreadsheet().getUrl());
     } catch (err) { /* the order is saved even if the email fails */ }
   }
   return reply_({ ok: true, id: order.id });
@@ -103,6 +105,11 @@ function doGet(e) {
   return HtmlService.createHtmlOutputFromFile("Dashboard")
     .setTitle(SHOP_NAME + " orders")
     .addMetaTag("viewport", "width=device-width, initial-scale=1");
+}
+
+function dashboardUrl_() {
+  if (DASHBOARD_URL) return DASHBOARD_URL;
+  try { return ScriptApp.getService().getUrl() || ""; } catch (err) { return ""; }
 }
 
 /* ---------- weekly order window ---------- */
