@@ -745,7 +745,8 @@
   });
 
   /* ---------- weekly order window (config.js "schedule") ---------- */
-  var SCHED=CFG.schedule, DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], closedWeeks=[];
+  var SCHED=CFG.schedule, DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], closedWeeks=[],
+      testOpen=false, opensFrom=SCHED&&SCHED.opensFrom||"";
   var orderDays=SCHED?(SCHED.orderDays||[]).map(function(d){return DAYS.indexOf(d)}):[];
   var collectDay=SCHED?DAYS.indexOf(SCHED.collectionDay||"Sat"):6;
   function ukToday(){                         /* today's date in the UK, as "2026-12-16" */
@@ -760,16 +761,46 @@
   function windowNow(){
     var today=ukToday();
     if(!SCHED)return{open:true,collect:""};
-    var open=orderDays.indexOf(dow(today))>=0&&closedWeeks.indexOf(collectFor(today))<0;
-    if(open)return{open:true,collect:collectFor(today)};
-    for(var i=1;i<80;i++){
+    if(testOpen)return{open:true,collect:collectFor(today),testing:true};
+    var pre=opensFrom&&today<opensFrom;
+    var ok=function(d){return d>=opensFrom&&orderDays.indexOf(dow(d))>=0&&closedWeeks.indexOf(collectFor(d))<0};
+    if(ok(today))return{open:true,collect:collectFor(today)};
+    for(var i=1;i<120;i++){
       var d=addDays(today,i);
-      if(orderDays.indexOf(dow(d))>=0&&closedWeeks.indexOf(collectFor(d))<0){
+      if(ok(d)){
         var last=Math.max.apply(null,orderDays);
-        return{open:false,from:d,to:addDays(d,last-dow(d)),collect:collectFor(d)};
+        return{open:false,from:d,to:addDays(d,last-dow(d)),collect:collectFor(d),prelaunch:pre};
       }
     }
     return{open:false};
+  }
+  /* Before the first order day: a countdown and the newsletter signup take the order box's place. */
+  var box=document.querySelector(".box"),launchBox=document.getElementById("launchBox"),cdTimer=null,newsHome=null;
+  function prelaunch(on){
+    box.classList.toggle("prelaunch",on);launchBox.hidden=!on;
+    var nf=document.getElementById("newsForm"),slot=document.getElementById("launchNews");
+    if(on){
+      if(nf&&nf.parentNode!==slot){newsHome={p:nf.parentNode,n:nf.nextSibling};slot.appendChild(nf);
+        document.getElementById("newsHead").textContent="Get an email when orders open"}
+      var start=win.from;
+      document.getElementById("launchText").textContent="Orders open "+nice(start,true)+", for "+
+        (DEL?"collection or delivery":"collection")+" on "+nice(win.collect,true)+".";
+      var target=new Date(start+"T00:00:00Z").getTime(), cd=document.getElementById("countdown");
+      var draw=function(){
+        var ms=Math.max(0,target-Date.now()),d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60,sec=Math.floor(ms/1e3)%60;
+        cd.innerHTML=[[d,"days"],[h,"hours"],[m,"mins"],[sec,"secs"]].map(function(x){return "<div><b>"+x[0]+"</b><small>"+x[1]+"</small></div>"}).join("");
+        if(ms===0){clearInterval(cdTimer);cdTimer=null;applyWindow()}
+      };
+      draw();if(!cdTimer)cdTimer=setInterval(draw,1000);
+    }else{
+      if(cdTimer){clearInterval(cdTimer);cdTimer=null}
+      if(nf&&newsHome&&nf.parentNode===slot){newsHome.p.insertBefore(nf,newsHome.n);
+        var NEWS=CFG.newsletter||{};document.getElementById("newsHead").textContent=NEWS.heading||"Hear about the monthly special first"}
+    }
+  }
+  function schedFrom(j){
+    closedWeeks=j.closed||[];testOpen=!!j.testOpen;
+    if(typeof j.opensFrom==="string")opensFrom=j.opensFrom;
   }
   var closedBox=document.getElementById("orderClosed"),win=windowNow();
   function applyWindow(){
@@ -783,6 +814,8 @@
         ", for "+(DEL?"collection or delivery":"collection")+" on "+nice(win.collect,true)+".":
         "Follow us for the next opening.";
     }else if(mode==="sheet"&&!form.hidden&&dayLabel.dataset.day!==win.collect){setDay()}
+    var tn=document.getElementById("orderTest");if(tn)tn.hidden=!win.testing;
+    prelaunch(!!win.prelaunch);
   }
 
   /* ---------- order straight to a Google Sheet (order.mode "sheet") ---------- */
@@ -820,7 +853,7 @@
     setDay();
     /* closed weeks are set from the dashboard */
     fetch(ORDER.sheetUrl+(ORDER.sheetUrl.indexOf("?")<0?"?":"&")+"schedule=1").then(function(r){return r.json()})
-      .then(function(j){if(j&&j.closed){closedWeeks=j.closed;applyWindow()}},function(){});
+      .then(function(j){if(j&&j.closed){schedFrom(j);applyWindow()}},function(){});
   }
   applyWindow();
 
@@ -888,7 +921,7 @@
     fetch(ORDER.sheetUrl,{method:"POST",body:body()})
       .then(function(r){return r.json()})
       .then(function(j){if(j&&j.ok)ok();else if(j&&j.error==="closed"){sending=false;copyBtn.disabled=false;
-          copyBtn.textContent="Place order";closedWeeks=j.closed||closedWeeks;applyWindow()}else failed()},
+          copyBtn.textContent="Place order";if(j.closed)schedFrom(j);applyWindow()}else failed()},
         function(){
           /* The answer could not be read (a browser or network quirk). Send again without
              reading it; the Sheet ignores a second copy of the same order number. */
@@ -923,7 +956,7 @@
     var email=document.getElementById("nEmail"),btn=document.getElementById("newsBtn"),
         msg=document.getElementById("newsMsg"),busy=false;
     nf.action=NEWS.formUrl;
-    if(NEWS.heading)document.getElementById("newsHead").textContent=NEWS.heading;
+    if(NEWS.heading&&!nf.closest("#launchNews"))document.getElementById("newsHead").textContent=NEWS.heading;
     nf.hidden=false;
     nf.addEventListener("submit",function(e){
       e.preventDefault();
