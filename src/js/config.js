@@ -35,7 +35,7 @@ window.STRATA_CONFIG = {
     extraFields: { "ml-submit": "1", "anticsrf": "true" },
     /* reCAPTCHA site key, needed when reCAPTCHA is ticked in the MailerLite form's
        settings: copy data-sitekey="..." from the form's HTML code. Empty = no tick box. */
-    recaptchaSiteKey: "",
+    recaptchaSiteKey: "6Lf1KHQUAAAAAFNKEX1hdSWCS3mRMv4FlFaNslaD",
     heading: "Hear about the monthly special first",
     thanks: "Almost there. Check your inbox and tap the link to confirm."
   },
