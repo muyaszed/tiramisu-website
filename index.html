@@ -871,7 +871,7 @@
       <input id="nEmail" type="email" autocomplete="email" placeholder="you@example.com" maxlength="120" required>
       <button type="submit" id="newsBtn">Keep me posted</button>
     </div>
-    <p class="news-msg" id="newsMsg" role="status">One email a month at most. Unsubscribe any time.</p>
+    <p class="news-msg" id="newsMsg" role="status">Unsubscribe any time.</p>
   </form>
   <div class="foot-bar">
     <div class="foot-brand">
@@ -928,6 +928,9 @@ window.STRATA_CONFIG = {
        settings: copy data-sitekey="..." from the form's HTML code. Empty = no tick box. */
     recaptchaSiteKey: "6Lf1KHQUAAAAAFNKEX1hdSWCS3mRMv4FlFaNslaD",
     heading: "Hear about the monthly special first",
+    /* Wording while the countdown is showing (before orders open) */
+    launchHeading: "Be one of the first 30 on the list",
+    launchNote: "The first 30 subscribers get early access to the Founders\u2019 Box: 3 Solo tiramisus for \u00a320, before orders open to everyone. Unsubscribe any time.",
     thanks: "Almost there. Check your inbox and tap the link to confirm."
   },
 
@@ -1795,7 +1798,9 @@ window.STRATA_CONFIG = {
     var nf=document.getElementById("newsForm"),slot=document.getElementById("launchNews");
     if(on){
       if(nf&&nf.parentNode!==slot){newsHome={p:nf.parentNode,n:nf.nextSibling};slot.appendChild(nf);
-        document.getElementById("newsHead").textContent="Get an email when orders open"}
+        var NL=CFG.newsletter||{},nm=document.getElementById("newsMsg");
+        document.getElementById("newsHead").textContent=NL.launchHeading||"Get an email when orders open";
+        if(NL.launchNote&&!nf.classList.contains("done")){newsHome.note=nm.textContent;nm.textContent=NL.launchNote}}
       var start=win.from;
       document.getElementById("launchText").textContent="Orders open "+nice(start,true)+", for "+
         (DEL?"collection or delivery":"collection")+" on "+nice(win.collect,true)+".";
@@ -1809,7 +1814,8 @@ window.STRATA_CONFIG = {
     }else{
       if(cdTimer){clearInterval(cdTimer);cdTimer=null}
       if(nf&&newsHome&&nf.parentNode===slot){newsHome.p.insertBefore(nf,newsHome.n);
-        var NEWS=CFG.newsletter||{};document.getElementById("newsHead").textContent=NEWS.heading||"Hear about the monthly special first"}
+        var NEWS=CFG.newsletter||{};document.getElementById("newsHead").textContent=NEWS.heading||"Hear about the monthly special first";
+        if(newsHome.note&&!nf.classList.contains("done"))document.getElementById("newsMsg").textContent=newsHome.note}
     }
   }
   function schedFrom(j){
