@@ -781,7 +781,9 @@
     var nf=document.getElementById("newsForm"),slot=document.getElementById("launchNews");
     if(on){
       if(nf&&nf.parentNode!==slot){newsHome={p:nf.parentNode,n:nf.nextSibling};slot.appendChild(nf);
-        document.getElementById("newsHead").textContent="Get an email when orders open"}
+        var NL=CFG.newsletter||{},nm=document.getElementById("newsMsg");
+        document.getElementById("newsHead").textContent=NL.launchHeading||"Get an email when orders open";
+        if(NL.launchNote&&!nf.classList.contains("done")){newsHome.note=nm.textContent;nm.textContent=NL.launchNote}}
       var start=win.from;
       document.getElementById("launchText").textContent="Orders open "+nice(start,true)+", for "+
         (DEL?"collection or delivery":"collection")+" on "+nice(win.collect,true)+".";
@@ -795,7 +797,8 @@
     }else{
       if(cdTimer){clearInterval(cdTimer);cdTimer=null}
       if(nf&&newsHome&&nf.parentNode===slot){newsHome.p.insertBefore(nf,newsHome.n);
-        var NEWS=CFG.newsletter||{};document.getElementById("newsHead").textContent=NEWS.heading||"Hear about the monthly special first"}
+        var NEWS=CFG.newsletter||{};document.getElementById("newsHead").textContent=NEWS.heading||"Hear about the monthly special first";
+        if(newsHome.note&&!nf.classList.contains("done"))document.getElementById("newsMsg").textContent=newsHome.note}
     }
   }
   function schedFrom(j){

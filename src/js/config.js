@@ -37,6 +37,9 @@ window.STRATA_CONFIG = {
        settings: copy data-sitekey="..." from the form's HTML code. Empty = no tick box. */
     recaptchaSiteKey: "6Lf1KHQUAAAAAFNKEX1hdSWCS3mRMv4FlFaNslaD",
     heading: "Hear about the monthly special first",
+    /* Wording while the countdown is showing (before orders open) */
+    launchHeading: "Be one of the first 30 on the list",
+    launchNote: "The first 30 subscribers get early access to the Founders\u2019 Box: 3 Solo tiramisus for \u00a320, before orders open to everyone. Unsubscribe any time.",
     thanks: "Almost there. Check your inbox and tap the link to confirm."
   },
 
