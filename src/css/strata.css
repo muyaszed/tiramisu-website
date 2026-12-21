@@ -29,6 +29,11 @@
      outline. The box edge follows the text colour (currentColor) */
   .logo-mark{display:block;height:40px;width:auto}
   @media(max-width:560px){.logo-mark{height:34px}}
+  /* the motto sits under the logo, in the same hand font as the footer */
+  .top-brand{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+  .top-motto{font-size:19px;line-height:1;color:var(--caramel);padding-left:2px;white-space:nowrap}
+  .topbar.solid .top-motto{color:#e0a46a}
+  @media(max-width:560px){.top-motto{font-size:16px}}
   .topbar nav{display:flex;gap:6px}
   .topbar nav a{text-decoration:none;font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;
     padding:12px 14px;border-radius:999px}
