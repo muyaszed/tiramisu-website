@@ -25,6 +25,10 @@ It is plain HTML, CSS and JavaScript with no framework and no platform-specific 
 2. Preview by opening `src/index.html` in a browser.
 3. Run `node build.mjs` (Node 18 or newer, nothing to install) to regenerate `index.html`.
 
+### Showing or hiding prices
+
+`showPrices` in `src/js/config.js` is `false` while the prices are being decided: the page shows no prices, and orders arrive with "To be confirmed" as the total. Set the final prices, change it to `true`, and rebuild.
+
 ## How customers order
 
 Orders are taken Monday to Wednesday (UK time) for Saturday collection, or free Saturday delivery within Diss. The days, time slots and delivery area are `schedule` and `delivery` in `src/js/config.js`; a single week can be closed from the orders dashboard.
