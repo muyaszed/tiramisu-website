@@ -73,10 +73,10 @@ window.STRATA_CONFIG = {
     nearbyFee: 0                            /* e.g. 2.5 for £2.50, outside Diss but within radiusMiles */
   },
 
-  /* Prices are for one 300ml tub. Image paths are relative to the page,
+  /* Prices are for one tub. Image paths are relative to the page,
      or use full URLs from your platform's file/media library.
      buyUrl (for order.mode "link") can be one URL for the flavour, or one per
-     size, e.g. { "300ml tub": "https://shop.example.com/products/classic?variant=1" }.
+     size, e.g. { "Individual tub": "https://shop.example.com/products/classic?variant=1" }.
      {qty} in a URL is replaced with the chosen quantity. */
   flavours: [
   {
@@ -112,7 +112,7 @@ window.STRATA_CONFIG = {
      mult multiplies the flavour's price, e.g. 1.9 for a box of two. */
   sizes: [
   {
-    "name": "300ml tub",
+    "name": "Individual tub",
     "mult": 1.0,
     "note": "for one"
   }

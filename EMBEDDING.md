@@ -41,7 +41,7 @@ In `src/js/config.js` set `order.mode` to `"link"` and give each flavour a `buyU
 
 ```js
 { name: "Pistachio", ..., buyUrl: {
-    "300ml tub": "https://YOUR-STORE/cart/111:{qty}"
+    "Individual tub": "https://YOUR-STORE/cart/111:{qty}"
 } }
 ```
 
