@@ -13,7 +13,8 @@ It is plain HTML, CSS and JavaScript with no framework and no platform-specific 
 | `src/index.html` | Page markup and text. |
 | `src/css/strata.css` | Styles. |
 | `src/js/strata.js` | Animations and the "Build your box" order builder. |
-| `src/images/` | Product photos. |
+| `src/images/` | Product photos, and the `layer-*.webp` cut-outs used by the scroll animation. |
+| `tools/cut_layers.py` | Remakes those cut-outs from the photos in `tools/layer-photos/`. |
 | `build.mjs` | Rebuilds `index.html` from `src/`. |
 | `google-sheet/` | Google Apps Script, orders dashboard and setup steps for receiving orders in your own Google Sheet. |
 | `CNAME` | The site's web address on GitHub Pages (`tiermisu.co.uk`). Change it here and in Settings → Pages if the main domain changes. |
