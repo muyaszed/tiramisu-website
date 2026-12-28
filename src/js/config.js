@@ -6,6 +6,10 @@ window.STRATA_CONFIG = {
   brand: "Tiermisu",        /* used in the order message and the © line */
   currencySymbol: "£",
 
+  /* false hides every price on the page, and orders arrive with "To be confirmed"
+     as the total. Set to true once the prices below are final. */
+  showPrices: false,
+
   /* How the "Copy my order" button works:
      "copy"    copies the order text so the customer can paste it in a DM (default).
      "link"    sends the customer to your shop's product or cart page, using each
@@ -40,6 +44,8 @@ window.STRATA_CONFIG = {
     /* Wording while the countdown is showing (before orders open) */
     launchHeading: "Be one of the first 30 on the list",
     launchNote: "The first 30 subscribers get early access to the Founders\u2019 Box: 3 Solo tiramisus for \u00a320, before orders open to everyone. Unsubscribe any time.",
+    /* Used instead of launchNote while showPrices is false */
+    launchNoteNoPrices: "The first 30 subscribers get early access to the Founders\u2019 Box: 3 Solo tiramisus, before orders open to everyone. Unsubscribe any time.",
     thanks: "Almost there. Check your inbox and tap the link to confirm."
   },
 
