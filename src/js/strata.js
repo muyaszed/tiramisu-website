@@ -3,6 +3,7 @@
   var CFG=window.STRATA_CONFIG||{};
   var FLAVOURS=CFG.flavours, SIZES=CFG.sizes, ORDER=CFG.order||{};
   var money=function(n){return (CFG.currencySymbol||"£")+n.toFixed(2)};
+  var showPrices=CFG.showPrices!==false;   /* false: no prices anywhere on the page */
   var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* marquee */
@@ -679,7 +680,7 @@
     b.setAttribute("aria-pressed",i===0?"true":"false");
     b.innerHTML='<img src="'+f.img+'" alt="'+f.alt+'"><div class="in"><b>'+f.name+'</b>'+
       '<p>'+f.text+'</p><div class="row"><span class="tag">'+f.tag+'</span>'+
-      '<span class="price">'+money(f.price)+'</span></div></div>';
+      (showPrices?'<span class="price">'+money(f.price)+'</span>':'')+'</div></div>';
     b.addEventListener("click",function(){sel.flavour=i;render()});
     grid.appendChild(b);
   });
@@ -697,9 +698,10 @@
     var total=f.price*s.mult*sel.qty;
     return "Hi "+(CFG.brand||"Tiermisu")+"! I would like to order:\n"+
       sel.qty+" x "+f.name+" tiramisu ("+s.name+", "+s.note+")\n"+
-      "Total: "+money(total)+"\n"+
+      (showPrices?"Total: "+money(total)+"\n":"")+
       "Collection day and time: ";
   }
+  document.querySelector(".box .total").hidden=!showPrices;
   function render(){
     var f=FLAVOURS[sel.flavour],s=SIZES[sel.size];
     grid.querySelectorAll(".flav").forEach(function(el,i){
@@ -783,7 +785,8 @@
       if(nf&&nf.parentNode!==slot){newsHome={p:nf.parentNode,n:nf.nextSibling};slot.appendChild(nf);
         var NL=CFG.newsletter||{},nm=document.getElementById("newsMsg");
         document.getElementById("newsHead").textContent=NL.launchHeading||"Get an email when orders open";
-        if(NL.launchNote&&!nf.classList.contains("done")){newsHome.note=nm.textContent;nm.textContent=NL.launchNote}}
+        var note=!showPrices&&NL.launchNoteNoPrices||NL.launchNote;
+        if(note&&!nf.classList.contains("done")){newsHome.note=nm.textContent;nm.textContent=note}}
       var start=win.from;
       document.getElementById("launchText").textContent="Orders open "+nice(start,true)+", for "+
         (DEL?"collection or delivery":"collection")+" on "+nice(win.collect,true)+".";
@@ -911,7 +914,7 @@
     var slot=field("slot").hidden?"":field("slot").value;
     var data={
       id:"TM-"+Math.random().toString(36).slice(2,7).toUpperCase(),
-      flavour:f.name,size:s.name+" ("+s.note+")",quantity:sel.qty,total:money(f.price*s.mult*sel.qty+fee),
+      flavour:f.name,size:s.name+" ("+s.note+")",quantity:sel.qty,total:showPrices?money(f.price*s.mult*sel.qty+fee):"To be confirmed",
       name:field("name").value.trim(),contact:field("contact").value.trim(),
       collection:(win.collect?nice(win.collect):"")+(slot?", "+slot:"")+(DEL?" · "+how:""),collectionDate:win.collect,
       method:how,address:how==="Delivery"?field("address").value.trim()+", "+(area.postcode||field("postcode").value.trim().toUpperCase())+
@@ -936,7 +939,7 @@
       thanks.innerHTML="";
       var h=document.createElement("b");h.textContent="Thank you, "+data.name.split(" ")[0]+"!";
       var p=document.createElement("span");
-      p.textContent="Order "+data.id+" is in: "+data.quantity+" x "+data.flavour+", "+data.total+
+      p.textContent="Order "+data.id+" is in: "+data.quantity+" x "+data.flavour+(showPrices?", "+data.total:"")+
         (data.collectionDate?", for "+(how==="Delivery"?"delivery":"collection")+" on "+nice(data.collectionDate,true)+(slot?", "+slot:""):"")+
         ". We will confirm it on "+data.contact+" and let you know how to pay.";
       thanks.appendChild(h);thanks.appendChild(p);thanks.hidden=false;
