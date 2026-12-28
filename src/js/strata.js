@@ -98,11 +98,13 @@
     document.getElementById("cocoaBits").innerHTML=out.join("");
   })();
 
-  /* pivot for each layer's tilt and squash: bottom centre */
-  var pivots=layers.map(function(el){
-    /* measured on the layer's own outline, not its (clipped) textures */
-    var b=(el.querySelector("polygon")||el).getBBox();
-    return {x:b.x+b.width/2,y:b.y+b.height};
+  /* the sponge layers are two separate fingers, each dropping and
+     tilting around its own middle */
+  var fingers=layers.map(function(el){
+    return Array.prototype.slice.call(el.querySelectorAll(".finger")).map(function(f){
+      var p=f.getAttribute("data-pivot").split(",");
+      return {el:f,pivot:{x:+p[0],y:+p[1]}};
+    });
   });
 
   /* the cocoa layer is sprinkle particles, not a block: each
@@ -117,40 +119,21 @@
         dx:parseFloat(el.getAttribute("data-dx"))||0};
     });
 
+  /* once landed, the sprinkle melts into the dusting under it */
+  var BIT_REST=0.22;
   function clamp01(v){return v<0?0:v>1?1:v}
-  /* the soft mascarpone layers spill a little over their sides when
-     they land: each layer's row of cream bulges and drips */
-  var spills=layers.map(function(el){
-    return Array.prototype.slice.call(el.querySelectorAll(".spill")).map(function(g){
-      var clip=document.getElementById(g.getAttribute("data-clip"));
-      var shapes=Array.prototype.slice.call(g.querySelectorAll(".spill-shape"));
-      if(clip)shapes=shapes.concat(Array.prototype.slice.call(clip.querySelectorAll(".spill-shape")));
-      return {el:g,shapes:shapes.map(function(p){return {el:p,y:parseFloat(p.getAttribute("data-y"))||0}})};
-    });
-  });
-  /* only the outline of the spill stretches; the cream texture
-     inside stays put, so it lines up with the layer above it */
-  function setSpill(i,a){
-    spills[i].forEach(function(sp){
-      if(a<0.02){sp.el.setAttribute("opacity","0");return}
-      sp.el.setAttribute("opacity","1");
-      sp.shapes.forEach(function(p){
-        p.el.setAttribute("transform","translate(0 "+p.y+") scale(1 "+a.toFixed(3)+") translate(0 "+(-p.y)+")");
-      });
-    });
-  }
   /* The two mascarpone layers are poured, not dropped: a stream of
      cream falls from above onto the middle of the stack, lands as a
      puddle that spreads out and fills to the edges while it rises to
      full depth, the stream thins off from the top, the puddle becomes
-     the finished layer, and the cream slumps over the sides. */
+     the finished layer, and the cream slumps and settles. */
   var K=0.270588;
   var pours=layers.map(function(el){
     var n=el.getAttribute("data-pour");
     if(!n)return null;
     var g=document.getElementById("pour"+n);
     return {g:g,stream:g.querySelector(".pour-stream"),hi:g.querySelector(".pour-hi"),
-      top:document.querySelector("#pudClip"+n+" .pud-top"),tex:g.querySelector(".pud-tex"),
+      top:document.querySelector("#pudClip"+n+" .pud-top"),tex:g.querySelector(".pud-tex"),pud:g.querySelector(".pud"),side:g.querySelector(".pud-side"),
       coils:Array.prototype.slice.call(g.querySelectorAll(".pour-mound ellipse")),
       rims:Array.prototype.slice.call(g.querySelectorAll(".pud-rim")),
       x:parseFloat(g.getAttribute("data-x")),y:parseFloat(g.getAttribute("data-y")),
@@ -191,7 +174,7 @@
     var el=layers[i],po=pours[i];
     el.removeAttribute("transform");
     if(t<=0){
-      el.setAttribute("opacity","0");po.g.setAttribute("opacity","0");setSpill(i,0);return;
+      el.setAttribute("opacity","0");po.g.setAttribute("opacity","0");return;
     }
     po.g.setAttribute("opacity","1");
     /* the puddle spreads out from where the stream lands and rises */
@@ -199,14 +182,18 @@
     var depth=po.h*(0.3+0.7*smooth(grow));
     var surf=po.y0+(po.h-depth);
     var d=blob(2+228*spread,i*1.7+t*2.4);
-    po.top.setAttribute("d",d);po.tex.setAttribute("transform",plane(surf));
+    /* the puddle uncovers the cream photo itself, so nothing changes
+       when it becomes the finished layer */
+    po.top.setAttribute("d",d);po.top.setAttribute("transform",plane(po.y0));
+    var sink="translate(0 "+(surf-po.y0).toFixed(1)+")";
+    po.tex.setAttribute("transform",sink);po.side.setAttribute("transform",sink);
     var n=po.rims.length;
     po.rims.forEach(function(c,k){
-      c.setAttribute("d",d);c.setAttribute("transform",plane(surf+depth*(k+1)/n));
+      c.setAttribute("d",d);c.setAttribute("transform",plane(po.y0+depth*(k+1)/n));
     });
     var swap=smooth((t-0.72)/0.12);
     el.setAttribute("opacity",swap>0?"1":"0");
-    po.tex.parentNode.setAttribute("opacity",(1-swap).toFixed(3));
+    po.pud.setAttribute("opacity",(1-swap).toFixed(3));
 
     /* the stream: a thick ribbon of cream. It sways and wobbles,
        necks in a little as it speeds up, its head falls with
@@ -221,13 +208,13 @@
       var Lp=[],Rp=[],Hp=[],m=40;
       for(var k=0;k<=m;k++){
         var yy=ty+(hy-ty)*k/m,f=(yy-top)/len;
-        var w=58*Math.pow(1+3*f,-0.42)*(1-0.45*tail);
+        var w=76*Math.pow(1+3*f,-0.42)*(1-0.45*tail);
         if(tail>0)w*=0.25+0.75*smooth((yy-ty)/90);        /* thinning top end */
         if(head<1&&hy-yy<16)w*=1+0.22*Math.sin((hy-yy)/16*Math.PI);  /* blob head */
         var sway=(1.5+7*Math.pow(f,1.2))*(0.85*Math.sin(yy/150-t*14+i)+0.3*Math.sin(yy/71+t*9+i*2));
         if(f>0.92)sway*=1-(f-0.92)/0.08*0.6;
         var cx=sx+sway;
-        var l=w/2*(1+0.06*Math.sin(yy/19+t*30)+0.03*Math.sin(yy/7+t*47)),r=w/2*(1+0.06*Math.sin(yy/23-t*27+1)+0.03*Math.sin(yy/8.5-t*41));
+        var l=w/2*(1+0.05*Math.sin(yy/37+t*16)+0.05*Math.sin(yy/19+t*30)+0.03*Math.sin(yy/7+t*47)),r=w/2*(1+0.06*Math.sin(yy/41-t*13)+0.05*Math.sin(yy/23-t*27+1)+0.03*Math.sin(yy/8.5-t*41));
         Lp.push([cx-l,yy]);Rp.unshift([cx+r,yy]);
         Hp.push([cx-l*0.45,yy]);
         if(k===m){bottomX=cx;wb=w}
@@ -235,7 +222,7 @@
       var tipY=hy+(head<1?9:4);
       po.stream.setAttribute("d",smoothOpen(Lp,true)+" Q"+bottomX.toFixed(1)+","+tipY.toFixed(1)+" "+Rp[0][0].toFixed(1)+","+Rp[0][1].toFixed(1)+smoothOpen(Rp,false).replace(/^ L[^ ]+/,"")+" Z");
       var Hr=Hp.map(function(p,k){return [p[0]+Math.max(1.2,(Lp[k][0]-p[0])*-0.35),p[1]]}).reverse();
-      po.hi.setAttribute("d",smoothOpen(Hp.slice(2,m-3),true)+smoothOpen(Hr.slice(3,m-2),false)+" Z");
+      po.hi.setAttribute("d",hy-ty<60?"":smoothOpen(Hp.slice(2,m-3),true)+smoothOpen(Hr.slice(3,m-2),false)+" Z");
     }
     /* where it lands it folds over itself in soft coils */
     var mound=(head>=1&&tail<1)?Math.min(1,(t-0.16)/0.05)*(1-tail):0;
@@ -246,20 +233,14 @@
       c.setAttribute("cx",(bottomX+Math.sin(t*31+k*2.3)*wb*0.18).toFixed(1));
       c.setAttribute("cy",(sy+2-k*wb*0.2*mound).toFixed(1));
     });
-    /* as the stream eases off, the cream slumps over the sides */
-    var k2=clamp01((t-0.74)/0.26);
-    setSpill(i,t<0.74?0:t>=1?1:1-Math.exp(-9*k2)+0.35*Math.sin(Math.min(1,k2*1.6)*Math.PI)*Math.exp(-2.5*k2));
+    /* as the stream eases off, the cream slumps: it sinks a little
+       and bulges outward, then settles */
+    if(t>0.72&&t<1){
+      var k2=(t-0.72)/0.28,w2=Math.sin(k2*Math.PI*2)*Math.exp(-2.2*k2),by=po.y0+po.h+28;
+      el.setAttribute("transform","translate(340 "+by+") scale("+(1+0.022*w2).toFixed(4)+" "+(1-0.05*w2).toFixed(4)+") translate(-340 "+(-by)+")");
+    }
   }
 
-  /* none while falling; on contact the cream is pushed out past
-     the edge, overshoots a little, then slumps to a gentle spill */
-  function spillAt(t){
-    var F=0.62;
-    if(t<F)return 0;
-    if(t>=1)return 1;
-    var k=(t-F)/(1-F);
-    return 1-Math.exp(-9*k)+0.35*Math.sin(Math.min(1,k*1.6)*Math.PI)*Math.exp(-2.5*k);
-  }
   function easeOutCubic(t){return 1-Math.pow(1-t,3)}
   function easeOutBounce(t){
     var n=7.5625,d=2.75;
@@ -412,6 +393,17 @@
     return hit;
   }
 
+  /* the back finger drops first, then the front one lands beside it */
+  function dropFingers(i,t,vh,upp){
+    var hit=0,each=0.66;
+    layers[i].setAttribute("opacity",t>0?"1":"0");
+    fingers[i].forEach(function(f,k){
+      var ft=clamp01((t-k*(1-each))/each);
+      hit=Math.max(hit,dropLayer(f.el,f.pivot,ft,k?-1:1,vh,upp)*0.6);
+    });
+    return hit;
+  }
+
   /* The animation follows a smoothed scroll position that eases
      after the real one, so a jumpy mouse wheel still gives a fluid
      fall with some weight to it. Where the stack sits in its section
@@ -434,13 +426,14 @@
       /* no falling: show the finished slice in its tub, above
          everything, staying on the "in the tub" section */
       layers.forEach(function(el){el.setAttribute("opacity","1");el.removeAttribute("transform")});
-      layers.forEach(function(el,i){if(spills[i].length)setSpill(i,1)});
+      fingers.forEach(function(fs){fs.forEach(function(f){f.el.removeAttribute("transform")})});
+      cocoaReal.setAttribute("opacity","1");
       pours.forEach(function(po){if(po)po.g.setAttribute("opacity","0")});
       [tubBack,tubFront,cover].forEach(function(el){el.setAttribute("opacity","1");el.removeAttribute("transform")});
       setLabelWrap(1);
       stackWrap.removeAttribute("transform");
       cocoaBits.forEach(function(p){
-        p.el.setAttribute("opacity",p.opacity);
+        p.el.setAttribute("opacity",p.opacity*BIT_REST);
         if(p.baseTransform)p.el.setAttribute("transform",p.baseTransform);
         else p.el.removeAttribute("transform");
       });
@@ -467,7 +460,11 @@
        by the time the section is in place, and then everything
        stays still until the section scrolls away and the next
        one brings the next layer. */
-    function dropPhase(i){return phase(tops[i]-0.12*vh,tops[i]+0.08*vh)}
+    /* the finger layers take a little longer: two pieces land in turn */
+    function dropPhase(i){
+      var two=fingers[i].length;
+      return phase(tops[i]-(two?0.14:0.12)*vh,tops[i]+(two?0.17:0.08)*vh);
+    }
     function phase(start,end){return clamp01((y-start)/(end-start))}
 
     /* ---- where the whole stack is, beat by beat ----
@@ -542,17 +539,14 @@
        until then the slice and its shadow are not shown */
     var t0=introT;
     if(introSec)t0=dropPhase(0);
-    impact=Math.max(impact,dropLayer(layers[0],pivots[0],t0,1,vh,upp));
+    impact=Math.max(impact,dropFingers(0,t0,vh,upp));
     /* layers 2 to 4: each starts to drop only after its section's
        center area has become visible and the stack below it has
        dropped, ridden up and stopped in the middle */
     for(var i=1;i<4;i++){
       var t=dropPhase(i);
       if(pours[i])pourLayer(i,t,vh,upp);
-      else{
-        impact=Math.max(impact,dropLayer(layers[i],pivots[i],t,i%2? -1:1,vh,upp));
-        if(spills[i].length)setSpill(i,spillAt(t));
-      }
+      else impact=Math.max(impact,dropFingers(i,t,vh,upp));
     }
     /* layer 5, the cocoa: no block drops. The sprinkle rains
        down particle by particle, each on its own delay, and
@@ -560,16 +554,17 @@
     var ct=dropPhase(4);
     layers[4].setAttribute("opacity",ct>0?"1":"0");
     layers[4].removeAttribute("transform");
+    var melt=1-(1-BIT_REST)*smooth((ct-0.75)/0.25);
     cocoaBits.forEach(function(p){
       var lt=clamp01((ct-p.delay)/(1-p.delay));
       var e=Math.pow(lt,1.6);                 /* gravity per particle */
       var py=(1-e)*-p.fall,px=(1-e)*p.dx;
-      p.el.setAttribute("opacity",(lt<=0?0:Math.min(1,lt*3.5)*p.opacity).toFixed(3));
+      p.el.setAttribute("opacity",(lt<=0?0:Math.min(1,lt*3.5)*p.opacity*melt).toFixed(3));
       p.el.setAttribute("transform",
         "translate("+px.toFixed(1)+" "+py.toFixed(1)+") "+p.baseTransform);
     });
     /* the real cocoa dusting builds up under the falling sprinkle */
-    if(cocoaReal)cocoaReal.setAttribute("opacity",smooth((ct-0.2)/0.7).toFixed(3));
+    cocoaReal.setAttribute("opacity",smooth((ct-0.2)/0.7).toFixed(3));
     if(ct>0.82&&ct<1)impact=Math.max(impact,Math.sin((ct-0.82)/0.18*Math.PI)*0.5);
 
     /* last section, beat by beat. Once its center area is visible
