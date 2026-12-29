@@ -31,6 +31,10 @@ It is plain HTML, CSS and JavaScript with no framework and no platform-specific 
 
 `showPrices` in `src/js/config.js` is `false` while the prices are being decided: the page shows no prices, and orders arrive with "To be confirmed" as the total. Set the final prices, change it to `true`, and rebuild.
 
+### Allergens
+
+Set `allergens` on each flavour in `src/js/config.js`, for example `"milk, egg, wheat"`, and rebuild. It then shows on the menu card and in the questions near the bottom of the page. Nothing shows while it is empty. Check it against the recipe and every packet, and keep it the same as the tub label.
+
 ## How customers order
 
 Orders are taken Monday to Wednesday (UK time) for Saturday collection, or free Saturday delivery within Diss. The days, time slots and delivery area are `schedule` and `delivery` in `src/js/config.js`; a single week can be closed from the orders dashboard.

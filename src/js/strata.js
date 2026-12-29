@@ -669,11 +669,24 @@
     b.className="flav"+(i===0?" on":"");
     b.setAttribute("aria-pressed",i===0?"true":"false");
     b.innerHTML='<img src="'+f.img+'" alt="'+f.alt+'"><div class="in"><b>'+f.name+'</b>'+
-      '<p>'+f.text+'</p><div class="row"><span class="tag">'+f.tag+'</span>'+
+      '<p>'+f.text+'</p>'+(f.allergens?'<p class="allergens">Contains: '+f.allergens+'</p>':'')+
+      '<div class="row"><span class="tag">'+f.tag+'</span>'+
       (showPrices?'<span class="price">'+money(f.price)+'</span>':'')+'</div></div>';
     b.addEventListener("click",function(){sel.flavour=i;render()});
     grid.appendChild(b);
   });
+  /* allergens question: one line per flavour, hidden until one is set in config.js */
+  if(FLAVOURS.some(function(f){return f.allergens})){
+    var faqAllergens=document.getElementById("faqAllergens");
+    FLAVOURS.forEach(function(f){
+      var li=document.createElement("li"),b=document.createElement("b");
+      b.textContent=f.name+": ";
+      li.appendChild(b);
+      li.appendChild(document.createTextNode(f.allergens||"please ask us before you order"));
+      document.getElementById("allergenList").appendChild(li);
+    });
+    faqAllergens.hidden=false;
+  }
   var sizeSeg=document.getElementById("sizeSeg");
   if(SIZES.length===1){                       /* one size: say what it is, nothing to pick */
     sizeSeg.className="one-size";sizeSeg.textContent=SIZES[0].name+", "+SIZES[0].note;
