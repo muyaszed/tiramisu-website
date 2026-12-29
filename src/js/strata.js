@@ -34,8 +34,7 @@
      sequence plays out beat by beat as you scroll through it:
      the empty tub rises up under the hovering layers, the layers
      lower into the tub, the clear cover drops in from above,
-     and finally the paper label wraps across the cover and down
-     the front. It all stays settled a bit lower than the middle,
+     and finally the paper label comes down flat onto the cover. It all stays settled a bit lower than the middle,
      in the clear space between the heading text and the hours
      and button below, scaled to fit that space so it covers
      neither, and leaves with the section at the end.
@@ -51,9 +50,7 @@
       cover=document.getElementById("cover"),
       tubRims=Array.prototype.slice.call(document.querySelectorAll(".tub-rim")),
       label=document.getElementById("label"),
-      labelTopClip=document.getElementById("labelTopClipPoly"),
-      labelFrontClip=document.getElementById("labelFrontClipPoly"),
-      labelEdge=document.getElementById("labelEdge"),
+      labelShade=document.getElementById("labelShade"),
       shadow=document.getElementById("sliceShadow"),
       cocoaReal=document.getElementById("cocoaReal"),
       layers=Array.prototype.slice.call(stackWrap.querySelectorAll(".s-layer")),
@@ -252,29 +249,14 @@
     return n*(t-=2.625/d)*t+.984375;
   }
   function smooth(t){t=clamp01(t);return t*t*(3-2*t)}
-  /* the fold lines come from the drawing (tools/draw_tub.py).
-     the label wrapping round: the paper first crosses the cover
-     from its back edge to the front edge, then folds down the
-     front of the tub. Growing the two clip polygons is what
-     shows the wrap; a faint edge line rides the fold. */
-  var foldBack=corners("back"),foldFront=corners("fold"),foldEnd=corners("end");
-  function corners(n){return label.getAttribute("data-"+n).split(",").map(Number)}
-  function setLabelWrap(t){
-    var topT=smooth(t/0.55),frontT=smooth((t-0.45)/0.55),M=11;
-    /* the paper's moving edge, part way from one fold to the next;
-       the clip is M wider than the paper, to leave room for its shadow */
-    function edge(a,b,k){return a.map(function(v,i){return v+(b[i]-v)*k})}
-    function clip(a,b,k){
-      var e=edge(a,b,k),g=k>=1?M:0;
-      return [a[0]-M,a[1]-8,a[2]+M,a[3]-8,e[2]+M,e[3]+g,e[0]-M,e[1]+g]
-        .map(function(v){return v.toFixed(1)}).join(" ");
-    }
-    labelTopClip.setAttribute("points",clip(foldBack,foldFront,topT));
-    labelFrontClip.setAttribute("points",clip(foldFront,foldEnd,frontT));
-    label.setAttribute("opacity",t>0?"1":"0");
-    var moving=topT<1?edge(foldBack,foldFront,topT):edge(foldFront,foldEnd,frontT);
-    labelEdge.setAttribute("points",moving.map(function(v){return v.toFixed(1)}).join(" "));
-    labelEdge.setAttribute("opacity",topT>0&&frontT<1&&(topT<1||frontT>0)?"1":"0");
+  /* the label: it floats down level onto the middle of the cover,
+     its shadow closing up under it as it lands */
+  function setLabel(t){
+    var up=1-easeOutCubic(t);
+    label.setAttribute("opacity",Math.min(1,t*4).toFixed(3));
+    label.setAttribute("transform","translate(0 "+(-150*up).toFixed(1)+")");
+    labelShade.setAttribute("transform","translate(2 "+(4+150*up).toFixed(1)+")");
+    labelShade.setAttribute("opacity",(1-0.7*up).toFixed(2));
   }
   /* the tub's own rim shows less once the lid closes over it */
   function setRim(t){tubRims.forEach(function(el){el.setAttribute("opacity",(1-0.8*smooth((t-0.6)/0.4)).toFixed(2))})}
@@ -430,7 +412,7 @@
       cocoaReal.setAttribute("opacity","1");
       pours.forEach(function(po){if(po)po.g.setAttribute("opacity","0")});
       [tubBack,tubFront,cover].forEach(function(el){el.setAttribute("opacity","1");el.removeAttribute("transform")});
-      setLabelWrap(1);setRim(1);
+      setLabel(1);setRim(1);
       stackWrap.removeAttribute("transform");
       cocoaBits.forEach(function(p){
         p.el.setAttribute("opacity",p.opacity*BIT_REST);
@@ -575,8 +557,7 @@
          0.00-0.20  the empty tub rises up under the layers
          0.22-0.42  the layers lower into the tub and settle
          0.50-0.70  the clear cover drops in from above
-         0.76-0.94  the label wraps across the cover, then down
-                    the front
+         0.76-0.94  the label comes down onto the cover
        with a short hold between beats, and the finished tub held
        at the end before the section scrolls away. */
     var settleT=phase(tops[5]-0.22*vh,tops[5]+0.05*vh);
@@ -612,8 +593,8 @@
       " rotate("+((1-coverE)*-5).toFixed(2)+" 343 154)");
     if(coverT>0.86&&coverT<1)impact=Math.max(impact,Math.sin((coverT-0.86)/0.14*Math.PI)*0.35);
 
-    /* beat 4: finally the label wraps around */
-    setLabelWrap(beat(0.76,0.94));
+    /* beat 4: finally the label goes on */
+    setLabel(beat(0.76,0.94));
     setRim(coverT);
 
     var scaleY=(1+stretch)*(1-0.045*impact);   /* stretch falling, squash landing */

@@ -22,7 +22,7 @@ TUB_L, TUB_W, TUB_H = 11.7, 6.1, 5.0     # outside, with the cover on
 CORNER = 1.45                            # corner radius, read off the maker's photo
 LID = 1.1                                # how far the lid comes down the sides
 TAPER = 0.15                             # how much narrower each side is at the base
-LABEL_ALONG, LABEL_AROUND = 10.16, 15.24 # 4 x 6 inch: 4 along the tub, 6 over it
+LABEL_L, LABEL_W = 5.7, 3.2              # flat on the lid, long side along the tub
 
 # ---- the drawing ----
 K = 0.270588
@@ -33,11 +33,6 @@ L, W, R = TUB_L * S, TUB_W * S, CORNER * S
 TOP = TUB_H * S * ZUP
 RIM = TOP - 8                            # the wall stops just under the lid
 LEDGE = TOP - LID * S * ZUP              # where the lid's sides end
-
-lab0, lab1 = L / 2 - LABEL_ALONG * S / 2, L / 2 + LABEL_ALONG * S / 2
-lab_top = TOP
-drop = (LABEL_AROUND - TUB_W) / 2        # cm of label down each long side
-lab_bot = max(0, lab_top - drop * S * ZUP)
 
 
 def P(u, v, z=0):
@@ -82,12 +77,6 @@ def line(p, stroke, w, extra=""):
             f'stroke-linecap="round" stroke-linejoin="round"{extra}/>')
 
 
-def panel(corners, fill, shadow, dy):
-    p = pts(corners)
-    return (f'    <polygon points="{p}" fill="rgba(43,22,12,{shadow})" filter="url(#blur3)" transform="translate(5 {dy})"/>\n'
-            f'    <polygon points="{p}" fill="url(#{fill})" stroke="rgba(120,100,80,.28)" stroke-width="1.1" stroke-linejoin="round"/>')
-
-
 lid = pts(at(ring, TOP))
 glint = lambda u0, u1: pts([P(u0, 0, RIM), P(u1, 0, RIM), P(u1 - 46, 0, 12), P(u0 - 46, 0, 12)])
 sheen = lambda u0, u1: pts([P(u0, 0, TOP), P(u1, 0, TOP), P(u1 - 60, W, TOP), P(u0 - 60, W, TOP)])
@@ -120,27 +109,12 @@ cover = "\n".join([
     edge(back + front[1:], TOP),
 ])
 
-# the label follows the rounded corners: it is wider than the flat of the side
-def cross(u):
-    """How far the outline's front edge is from the corner line at u."""
-    d = max(0, R - u, u - (L - R))
-    return R - sqrt(R * R - d * d)
-
-
-us = [lab0 + (lab1 - lab0) * i / 48 for i in range(49)]
-near, far = [(u, cross(u)) for u in us], [(u, W - cross(u)) for u in us]
-fold, end, rear = at(near, lab_top), at(near, lab_bot), at(far, lab_top)
-f0, f1, b0, b1, d0, d1 = fold[0], fold[-1], rear[0], rear[-1], end[0], end[-1]
+u0, u1 = (L - LABEL_L * S) / 2, (L + LABEL_L * S) / 2
+v0, v1 = (W - LABEL_W * S) / 2, (W + LABEL_W * S) / 2
+paper = pts([P(u0, v0, TOP), P(u1, v0, TOP), P(u1, v1, TOP), P(u0, v1, TOP)])
 label = "\n".join([
-    '    <g clip-path="url(#labelTopClip)">',
-    panel(fold + rear[::-1], "sleeveTop", ".26", 7),
-    "    </g>",
-    '    <g clip-path="url(#labelFrontClip)">',
-    panel(fold + at(near, LEDGE)[-1:] + end[::-1] + at(near, LEDGE)[:1], "sleeveFront", ".22", 6),
-    line(pts([(x, y + 1.5) for x, y in fold]), "rgba(90,70,50,.20)", 2.4),
-    line(pts(at(near, LEDGE)), "rgba(90,70,50,.16)", 1.6),
-    "    </g>",
-    '    <polyline id="labelEdge" points="" fill="none" stroke="rgba(120,100,80,.45)" stroke-width="2" opacity="0"/>',
+    f'    <polygon id="labelShade" points="{paper}" fill="rgba(43,22,12,.30)" filter="url(#blur3)" transform="translate(2 4)"/>',
+    f'    <polygon points="{paper}" fill="url(#sleeveTop)" stroke="rgba(120,100,80,.28)" stroke-width="1.1" stroke-linejoin="round"/>',
 ])
 
 page = Path(__file__).resolve().parent.parent / "src/index.html"
@@ -156,13 +130,8 @@ def swap(pattern, new):
 swap(r'(<g class="tub" id="tubBack" opacity="0">\n).*?(\n  </g>)', tub_back)
 swap(r'(<g class="tub" id="tubFront" opacity="0">\n).*?(\n  </g>)', tub_front)
 swap(r'(<g id="cover" opacity="0">\n).*?(\n  </g>)', cover)
-# the scroll code reads the label's four fold lines from here
-corner = lambda p: f"{p[0]:.1f},{p[1]:.1f}"
-swap(r'(<g id="label" opacity="0")[^>]*(>)',
-     f' data-back="{corner(b0)},{corner(b1)}" data-fold="{corner(f0)},{corner(f1)}" data-end="{corner(d0)},{corner(d1)}"')
 swap(r'(<g id="label" [^>]*>\n).*?(\n  </g>)', label)
 swap(r'(<clipPath id="lidClip"><polygon points=")[^"]*(")', lid)
 swap(r'(<clipPath id="tubFrontClip"><polygon points=")[^"]*(")', wall(front))
 page.write_text(html)
-print(f"label: {TUB_W}cm over the top, {drop:.1f}cm down each long side of a {TUB_H}cm tub")
 print(f"rim {RIM:.0f}, top of drawing {min(y for _, y in at(ring, TOP)) - 3:.0f}")

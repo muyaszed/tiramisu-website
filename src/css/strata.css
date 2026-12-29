@@ -56,7 +56,7 @@
      it and stops in the middle, and only then, with the stack
      still, the next layer drops on top. At the end, in the last
      section, the layers lower into the clear tub, the cover
-     drops on, and the white paper label wraps around it all.
+     drops on, and the white paper label goes on top.
      ============================================================ */
   /* z-index above everything else on the page: top bar, section
      headings, pills, buttons and the menu all pass underneath it */
@@ -144,7 +144,7 @@
 
   /* finale: a taller last section so the closing sequence gets
      its own scroll, tub first, then the layers in, then the
-     cover, then the label wrapping round. The words stay pinned
+     cover, then the label going on top. The words stay pinned
      in view while it plays, and the cake stops clear of them. */
   .sec-6{min-height:210svh;padding:0}
   .finale-pin{position:sticky;top:0;min-height:100svh;display:flex;flex-direction:column;
