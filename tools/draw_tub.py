@@ -22,8 +22,8 @@ TUB_L, TUB_W, TUB_H = 11.7, 6.1, 5.0     # outside, with the cover on
 CORNER = 1.45                            # corner radius, read off the maker's photo
 LID = 1.1                                # how far the lid comes down the sides
 TAPER = 0.15                             # how much narrower each side is at the base
-LABEL_ALONG = 3.2                        # label size along the tub
-LABEL_TOP, LABEL_DOWN = 3.0, 2.7         # how much of it is on the lid, and down a side
+LABEL_ALONG = 5.08                       # label size along the tub
+LABEL_TOP, LABEL_DOWN = TUB_W, 2.03      # how much of it is on the lid, and down a side
                                          # (a full-width label folds down both sides)
 
 # ---- the drawing ----
