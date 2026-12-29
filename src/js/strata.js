@@ -40,7 +40,7 @@
      and button below, scaled to fit that space so it covers
      neither, and leaves with the section at the end.
      Everything is tied to scroll position, so scrolling back up
-     plays it in reverse. The slice is an SVG (viewBox 590x382),
+     plays it in reverse. The slice is an SVG (viewBox 590x448),
      so fall distances in screen pixels are converted to SVG
      units with unitsPerPx.
      ========================================================== */
@@ -87,11 +87,11 @@
       var x=4+rnd()*332,y=4+rnd()*162;
       var dx=Math.max(Math.abs(x-170)-132,0),dy=Math.max(Math.abs(y-85)-47,0);
       if(dx*dx+dy*dy>1444)continue;   /* keep inside the rounded corners */
-      out.push(bit(255+x-y,420-0.270588*(x+y)-118,true));
+      out.push(bit(255+x-y,420-0.270588*(x+y)-184,true));
       placed++;
     }
     for(var i=0;i<170;i++){
-      var ex,ey,ez=102+rnd()*15;
+      var ex,ey,ez=168+rnd()*15;
       if(rnd()<0.72){ex=10+rnd()*320;ey=rnd()*5}
       else{ex=rnd()*5;ey=10+rnd()*150}
       out.push(bit(255+ex-ey,420-0.270588*(ex+ey)-ez,false));
@@ -251,35 +251,31 @@
     return n*(t-=2.625/d)*t+.984375;
   }
   function smooth(t){t=clamp01(t);return t*t*(3-2*t)}
-  /* the label wrapping round: the paper first crosses the cover
+  /* the fold lines come from the drawing (tools/draw_tub.py).
+     the label wrapping round: the paper first crosses the cover
      from its back edge to the front edge, then folds down the
      front of the tub. Growing the two clip polygons is what
      shows the wrap; a faint edge line rides the fold. */
+  var foldBack=corners("back"),foldFront=corners("fold"),foldEnd=corners("end");
+  function corners(n){return label.getAttribute("data-"+n).split(",").map(Number)}
   function setLabelWrap(t){
-    var topT=smooth(t/0.55),frontT=smooth((t-0.45)/0.55);
-    function mix(a,b,k){return (a+(b-a)*k).toFixed(1)}
-    /* top panel, back edge (178,197)-(314,166) to front (376,265)-(512,234) */
-    labelTopClip.setAttribute("points",
-      "178,197 314,166 "+mix(314,512,topT)+","+mix(166,234,topT)+" "+
-      mix(178,376,topT)+","+mix(197,265,topT));
-    /* front panel, top edge (376,250)-(512,219) down to (376,404)-(512,374) */
-    labelFrontClip.setAttribute("points",
-      "376,250 512,219 512,"+mix(219,374,frontT)+" 376,"+mix(250,404,frontT));
-    label.setAttribute("opacity",t>0?"1":"0");
-    if(topT>0&&topT<1){
-      labelEdge.setAttribute("points",
-        mix(189,387,topT)+","+mix(204.3,257.9,topT)+" "+
-        mix(303,501,topT)+","+mix(173.4,227,topT));
-      labelEdge.setAttribute("opacity","1");
-    }else if(frontT>0&&frontT<1){
-      labelEdge.setAttribute("points",
-        "387,"+mix(257.9,395.9,frontT)+" 501,"+mix(227,365,frontT));
-      labelEdge.setAttribute("opacity","1");
-    }else{
-      labelEdge.setAttribute("opacity","0");
+    var topT=smooth(t/0.55),frontT=smooth((t-0.45)/0.55),M=11;
+    /* the paper's moving edge, part way from one fold to the next;
+       the clip is M wider than the paper, to leave room for its shadow */
+    function edge(a,b,k){return a.map(function(v,i){return v+(b[i]-v)*k})}
+    function clip(a,b,k){
+      var e=edge(a,b,k),g=k>=1?M:0;
+      return [a[0]-M,a[1]-8,a[2]+M,a[3]-8,e[2]+M,e[3]+g,e[0]-M,e[1]+g]
+        .map(function(v){return v.toFixed(1)}).join(" ");
     }
+    labelTopClip.setAttribute("points",clip(foldBack,foldFront,topT));
+    labelFrontClip.setAttribute("points",clip(foldFront,foldEnd,frontT));
+    label.setAttribute("opacity",t>0?"1":"0");
+    var moving=topT<1?edge(foldBack,foldFront,topT):edge(foldFront,foldEnd,frontT);
+    labelEdge.setAttribute("points",moving.map(function(v){return v.toFixed(1)}).join(" "));
+    labelEdge.setAttribute("opacity",topT>0&&frontT<1&&(topT<1||frontT>0)?"1":"0");
   }
-  function unitsPerPx(){return 382/Math.max(1,sliceFixed.clientHeight)}
+  function unitsPerPx(){return 448/Math.max(1,sliceFixed.clientHeight)}
 
   /* section tops and heights, measured so the drops line up with
      the sections on any screen size */
@@ -319,7 +315,7 @@
       rng.selectNodeContents(c);textRight=Math.max(textRight,rng.getBoundingClientRect().right)})});
     var pad=Math.max(24,Math.min(84,vw*0.06)),
         areaL=textRight+32,areaR=vw-pad,
-        w=Math.max(160,Math.min(780,areaR-areaL,vh*0.56*1.545));
+        w=Math.max(160,Math.min(780,areaR-areaL,vh*0.62*1.317));
     sliceFixed.style.width=w+"px";
     sliceFixed.style.left=((areaL+areaR)/2)+"px";
     root.style.setProperty("--slice-x",((areaL+areaR)/2)+"px");
@@ -601,7 +597,7 @@
        the tub and land with a small bounce */
     var hover=easeOutCubic(settleT);
     var inT=beat(0.22,0.42);
-    var stackY=-112*hover*(1-easeOutBounce(inT));
+    var stackY=-170*hover*(1-easeOutBounce(inT));
     if(inT>0.8&&inT<1)impact=Math.max(impact,Math.sin((inT-0.8)/0.2*Math.PI)*0.8);
 
     /* beat 3: the cover comes in from above, straightening as it
@@ -610,7 +606,7 @@
     cover.setAttribute("opacity",(coverT<=0?0:Math.min(1,coverT*4)).toFixed(3));
     cover.setAttribute("transform",
       "translate(0 "+((1-coverE)*-300).toFixed(1)+")"+
-      " rotate("+((1-coverE)*-5).toFixed(2)+" 340 220)");
+      " rotate("+((1-coverE)*-5).toFixed(2)+" 343 154)");
     if(coverT>0.86&&coverT<1)impact=Math.max(impact,Math.sin((coverT-0.86)/0.14*Math.PI)*0.35);
 
     /* beat 4: finally the label wraps around */

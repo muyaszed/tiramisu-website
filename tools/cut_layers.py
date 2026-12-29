@@ -137,14 +137,15 @@ def noise(shape, cell):
 SOAK = (0.80, 0.76, 0.74)                             # coffee soaked in
 f1 = Photo("finger1.jpg", 344, 72, 28, 36)
 f2 = Photo("finger2.jpg", 344, 72, 28, 36)
+F_H, C_H = 40, 52                                      # layer heights, to fill the tub
 FBOX = (-95, -170, 350, 12)
-save("layer-finger1.webp", tone(f1.fit(336, 83, 26, FBOX)[0], SOAK))
-save("layer-finger2.webp", tone(f2.fit(336, 83, 26, FBOX, swap=True)[0], np.array(SOAK) * 0.95))
+save("layer-finger1.webp", tone(f1.fit(336, 83, F_H, FBOX)[0], SOAK))
+save("layer-finger2.webp", tone(f2.fit(336, 83, F_H, FBOX, swap=True)[0], np.array(SOAK) * 0.95))
 
 # ---- the cream, used by layers 2 and 4 ----
 cream = Photo("cream.jpg", 344, 148, 30, 24)
-CBOX = (-190, -200, 360, 22)
-c, (gx, gy, u, v, side) = cream.fit(340, 170, 33, CBOX)
+CBOX = (-190, -220, 360, 22)
+c, (gx, gy, u, v, side) = cream.fit(340, 170, C_H, CBOX)
 save("layer-cream.webp", c)
 
 # ---- the cocoa: the same cream, dusted ----
@@ -156,7 +157,7 @@ mott = 0.55 * noise(alpha.shape, 26) + 0.45 * noise(alpha.shape, 7)
 shade = np.clip((light / base) ** 2.2, 0.35, 1.25) * (0.80 + 0.28 * mott + 0.22 * (speck - 0.5))
 col = np.array([112, 60, 33]) * shade[..., None]
 # solid on top, then thinning in streaks and specks down the sides
-depth = np.where(side, gy + 33 + K * np.abs(gx), 0)   # units below the top edge
+depth = np.where(side, gy + C_H + K * np.abs(gx), 0)   # units below the top edge
 reach = 3 + 9 * noise((1, alpha.shape[1]), 9)[0] * noise((1, alpha.shape[1]), 31)[0]
 cover = np.where(side, 1 - smooth(depth + 5 * (speck - 0.5), reach * 0.4, reach * 1.6), 1)
 cover = cover * alpha
