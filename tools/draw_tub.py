@@ -19,7 +19,9 @@ import re
 
 # ---- real sizes, cm ----
 TUB_L, TUB_W, TUB_H = 11.7, 6.1, 5.0     # outside, with the cover on
-CORNER = 0.75                            # corner radius (a guess, not measured)
+CORNER = 1.45                            # corner radius, read off the maker's photo
+LID = 1.1                                # how far the lid comes down the sides
+TAPER = 0.15                             # how much narrower each side is at the base
 LABEL_ALONG, LABEL_AROUND = 10.16, 15.24 # 4 x 6 inch: 4 along the tub, 6 over it
 
 # ---- the drawing ----
@@ -29,10 +31,11 @@ S = 368 / TUB_L                          # drawing units per cm
 X0, Y0 = 255, 435.6
 L, W, R = TUB_L * S, TUB_W * S, CORNER * S
 TOP = TUB_H * S * ZUP
-RIM = TOP - 8                            # the cover's lip sits above the wall
+RIM = TOP - 8                            # the wall stops just under the lid
+LEDGE = TOP - LID * S * ZUP              # where the lid's sides end
 
 lab0, lab1 = L / 2 - LABEL_ALONG * S / 2, L / 2 + LABEL_ALONG * S / 2
-lab_top = RIM + 2.5
+lab_top = TOP
 drop = (LABEL_AROUND - TUB_W) / 2        # cm of label down each long side
 lab_bot = max(0, lab_top - drop * S * ZUP)
 
@@ -58,11 +61,20 @@ front = ring[left:] + ring[:right + 1]   # left end, round the front, right end
 
 
 def at(line, z):
-    return [P(u, v, z) for u, v in line]
+    """The outline at height z: the sides lean in a little towards the base."""
+    t = TAPER * S * max(0, 1 - z / LEDGE)
+    return [P(L / 2 + (u - L / 2) * (1 - 2 * t / L), W / 2 + (v - W / 2) * (1 - 2 * t / W), z) for u, v in line]
 
 
-def wall(line):
-    return pts(at(line, RIM) + at(line[::-1], 0))
+def wall(line, top=RIM, bottom=0):
+    return pts(at(line, top) + (at(line, LEDGE)[-1:] if bottom < LEDGE < top else [])
+               + at(line[::-1], bottom) + (at(line, LEDGE)[:1] if bottom < LEDGE < top else []))
+
+
+def edge(ln, z, w=2.6):
+    """A clear plastic edge: a soft dark line with a bright one on it."""
+    p = pts(at(ln, z))
+    return line(p, "rgba(70,90,98,.45)", w + 2.6) + "\n" + line(p, "rgba(236,245,247,.92)", w)
 
 
 def line(p, stroke, w, extra=""):
@@ -76,49 +88,57 @@ def panel(corners, fill, shadow, dy):
             f'    <polygon points="{p}" fill="url(#{fill})" stroke="rgba(120,100,80,.28)" stroke-width="1.1" stroke-linejoin="round"/>')
 
 
-lid = pts(at(ring, RIM))
-cx, cy = P(L / 2, W / 2, RIM)
-glint = lambda u0, u1: pts([P(u0, 0, RIM - 14), P(u1, 0, RIM - 14), P(u1 - 46, 0, 12), P(u0 - 46, 0, 12)])
-sheen = lambda u0, u1: pts([P(u0, 0, RIM), P(u1, 0, RIM), P(u1 - 60, W, RIM), P(u0 - 60, W, RIM)])
+lid = pts(at(ring, TOP))
+glint = lambda u0, u1: pts([P(u0, 0, RIM), P(u1, 0, RIM), P(u1 - 46, 0, 12), P(u0 - 46, 0, 12)])
+sheen = lambda u0, u1: pts([P(u0, 0, TOP), P(u1, 0, TOP), P(u1 - 60, W, TOP), P(u0 - 60, W, TOP)])
 
 tub_back = "\n".join([
-    f'    <polygon points="{wall(back)}" fill="rgba(196,222,230,.17)" stroke="rgba(110,135,145,.35)" stroke-width="1.2" stroke-linejoin="round"/>',
-    f'    <polygon points="{pts(at(ring, 0))}" fill="rgba(226,240,242,.22)" stroke="rgba(110,135,145,.3)" stroke-width="1.2" stroke-linejoin="round"/>',
-    line(pts(at(back, RIM)), "rgba(90,112,120,.4)", 13),
-    line(pts(at(back, RIM)), "#e6eef0", 9),
-    line(pts(at(back, RIM + 2.5)), "#ffffff", 2.4, ' opacity=".9"'),
+    f'    <polygon points="{wall(back)}" fill="rgba(196,222,230,.13)"/>',
+    f'    <polygon points="{pts(at(ring, 0))}" fill="rgba(226,240,242,.16)" stroke="rgba(226,240,242,.35)" stroke-width="1.4" stroke-linejoin="round"/>',
+    line(pts(at(back, LEDGE)), "rgba(226,240,242,.28)", 1.4),
+    f'    <g class="tub-rim">\n{edge(back, RIM, 2.2)}\n    </g>',   # fades once the lid is on
 ])
 tub_front = "\n".join([
-    f'    <polygon points="{wall(front)}" fill="url(#tubWall)" stroke="rgba(110,135,145,.45)" stroke-width="1.2" stroke-linejoin="round"/>',
+    f'    <polygon points="{wall(front)}" fill="url(#tubWall)" stroke="rgba(200,220,226,.35)" stroke-width="1.2" stroke-linejoin="round"/>',
     '    <g clip-path="url(#tubFrontClip)">',
-    f'      <polygon points="{glint(78, 110)}" fill="rgba(255,255,255,.20)"/>',
-    f'      <polygon points="{glint(320, 342)}" fill="rgba(255,255,255,.16)"/>',
-    f'      <polygon points="{pts(at(front, 12) + at(front[::-1], 0))}" fill="rgba(140,170,182,.12)"/>',
+    f'      <polygon points="{glint(90, 116)}" fill="rgba(255,255,255,.16)"/>',
+    f'      <polygon points="{glint(300, 316)}" fill="rgba(255,255,255,.12)"/>',
+    f'      <polygon points="{pts(at(front, 9) + at(front[::-1], 0))}" fill="rgba(200,220,226,.16)"/>',
     "    </g>",
-    line(pts(at(front, 1)), "rgba(90,112,120,.5)", 2.4),
-    line(pts(at(front, RIM)), "rgba(90,112,120,.4)", 13),
-    line(pts(at(front, RIM)), "#eef4f5", 9),
-    line(pts(at(front, RIM + 2.5)), "#ffffff", 2.4, ' opacity=".95"'),
+    line(pts(at(front, LEDGE)), "rgba(226,240,242,.40)", 1.6),
+    edge(front, 1, 2.0),
+    f'    <g class="tub-rim">\n{edge(front, RIM)}\n    </g>',
 ])
 cover = "\n".join([
-    f'    <polygon points="{lid}" fill="rgba(240,248,250,.20)" stroke="rgba(120,145,155,.55)" stroke-width="1.6" stroke-linejoin="round"/>',
-    f'    <polygon points="{lid}" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="2" stroke-linejoin="round" transform="translate({cx:.1f} {cy:.1f}) scale(.93 .86) translate({-cx:.1f} {-cy:.1f})"/>',
-    f'    <g clip-path="url(#lidClip)"><polygon points="{sheen(60, 170)}" fill="rgba(255,255,255,.13)"/></g>',
-    f'    <g clip-path="url(#lidClip)"><polygon points="{sheen(230, 290)}" fill="rgba(255,255,255,.10)"/></g>',
-    line(pts(at(front, RIM)), "rgba(214,232,236,.75)", 15),
-    line(pts(at(front, RIM + 2.5)), "#ffffff", 2.4, ' opacity=".9"'),
+    # the lid's sides, behind and in front, then its flat top
+    f'    <polygon points="{pts(at(front, TOP) + at(front[::-1], LEDGE))}" fill="rgba(236,246,249,.13)"/>',
+    line(pts(at(back, LEDGE)), "rgba(226,240,242,.30)", 1.6),
+    f'    <polygon points="{lid}" fill="rgba(240,248,250,.12)"/>',
+    f'    <g clip-path="url(#lidClip)"><polygon points="{sheen(60, 170)}" fill="rgba(255,255,255,.11)"/></g>',
+    f'    <g clip-path="url(#lidClip)"><polygon points="{sheen(230, 290)}" fill="rgba(255,255,255,.08)"/></g>',
+    edge(front, LEDGE, 1.8),
+    edge(back + front[1:], TOP),
 ])
-f0, f1 = P(lab0, 0, lab_top), P(lab1, 0, lab_top)
-b0, b1 = P(lab0, W, lab_top), P(lab1, W, lab_top)
-d0, d1 = P(lab0, 0, lab_bot), P(lab1, 0, lab_bot)
+
+# the label follows the rounded corners: it is wider than the flat of the side
+def cross(u):
+    """How far the outline's front edge is from the corner line at u."""
+    d = max(0, R - u, u - (L - R))
+    return R - sqrt(R * R - d * d)
+
+
+us = [lab0 + (lab1 - lab0) * i / 48 for i in range(49)]
+near, far = [(u, cross(u)) for u in us], [(u, W - cross(u)) for u in us]
+fold, end, rear = at(near, lab_top), at(near, lab_bot), at(far, lab_top)
+f0, f1, b0, b1, d0, d1 = fold[0], fold[-1], rear[0], rear[-1], end[0], end[-1]
 label = "\n".join([
     '    <g clip-path="url(#labelTopClip)">',
-    panel([f0, f1, b1, b0], "sleeveTop", ".26", 7),
-    f'    <line x1="{b0[0]:.1f}" y1="{b0[1]:.1f}" x2="{b1[0]:.1f}" y2="{b1[1]:.1f}" stroke="rgba(90,70,50,.16)" stroke-width="2"/>',
+    panel(fold + rear[::-1], "sleeveTop", ".26", 7),
     "    </g>",
     '    <g clip-path="url(#labelFrontClip)">',
-    panel([f0, f1, d1, d0], "sleeveFront", ".22", 6),
-    f'    <line x1="{f0[0]:.1f}" y1="{f0[1] + 3:.1f}" x2="{f1[0]:.1f}" y2="{f1[1] + 3:.1f}" stroke="rgba(90,70,50,.20)" stroke-width="2.4"/>',
+    panel(fold + at(near, LEDGE)[-1:] + end[::-1] + at(near, LEDGE)[:1], "sleeveFront", ".22", 6),
+    line(pts([(x, y + 1.5) for x, y in fold]), "rgba(90,70,50,.20)", 2.4),
+    line(pts(at(near, LEDGE)), "rgba(90,70,50,.16)", 1.6),
     "    </g>",
     '    <polyline id="labelEdge" points="" fill="none" stroke="rgba(120,100,80,.45)" stroke-width="2" opacity="0"/>',
 ])
@@ -145,4 +165,4 @@ swap(r'(<clipPath id="lidClip"><polygon points=")[^"]*(")', lid)
 swap(r'(<clipPath id="tubFrontClip"><polygon points=")[^"]*(")', wall(front))
 page.write_text(html)
 print(f"label: {TUB_W}cm over the top, {drop:.1f}cm down each long side of a {TUB_H}cm tub")
-print(f"rim {RIM:.0f}, top of drawing {min(y for _, y in at(ring, RIM)) - 7:.0f}")
+print(f"rim {RIM:.0f}, top of drawing {min(y for _, y in at(ring, TOP)) - 3:.0f}")
