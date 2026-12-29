@@ -22,7 +22,9 @@ TUB_L, TUB_W, TUB_H = 11.7, 6.1, 5.0     # outside, with the cover on
 CORNER = 1.45                            # corner radius, read off the maker's photo
 LID = 1.1                                # how far the lid comes down the sides
 TAPER = 0.15                             # how much narrower each side is at the base
-LABEL_L, LABEL_W = 5.7, 3.2              # flat on the lid, long side along the tub
+LABEL_ALONG = 3.2                        # label size along the tub
+LABEL_TOP, LABEL_DOWN = 3.0, 2.7         # how much of it is on the lid, and down a side
+                                         # (a full-width label folds down both sides)
 
 # ---- the drawing ----
 K = 0.270588
@@ -109,12 +111,27 @@ cover = "\n".join([
     edge(back + front[1:], TOP),
 ])
 
-u0, u1 = (L - LABEL_L * S) / 2, (L + LABEL_L * S) / 2
-v0, v1 = (W - LABEL_W * S) / 2, (W + LABEL_W * S) / 2
-paper = pts([P(u0, v0, TOP), P(u1, v0, TOP), P(u1, v1, TOP), P(u0, v1, TOP)])
-label = "\n".join([
+u0, u1 = (L - LABEL_ALONG * S) / 2, (L + LABEL_ALONG * S) / 2
+top_v, down = LABEL_TOP * S, LABEL_DOWN * S
+paper = pts([P(u0, 0, TOP), P(u1, 0, TOP), P(u1, top_v, TOP), P(u0, top_v, TOP)])
+
+
+def flap(v):
+    """The part that folds down a side. The scroll code swings it from level to
+    upright, using how far it reaches outwards and downwards."""
+    (ax, ay), (bx, by) = P(u0, v, TOP), P(u1, v, TOP)
+    out = 1 if v == 0 else -1
+    drop = down * ZUP
+    p = pts([(ax, ay), (bx, by), (bx, by + drop), (ax, ay + drop)])
+    return (f'    <polygon class="label-flap" data-edge="{ax:.1f},{ay:.1f},{bx:.1f},{by:.1f}" '
+            f'data-out="{out * down:.1f},{out * down * K:.1f}" data-down="{drop:.1f}" points="{p}" '
+            f'fill="url(#sleeveFront)" stroke="rgba(120,100,80,.28)" stroke-width="1.1" stroke-linejoin="round"/>')
+
+
+label = "\n".join(([flap(W)] if LABEL_TOP >= TUB_W else []) + [
     f'    <polygon id="labelShade" points="{paper}" fill="rgba(43,22,12,.30)" filter="url(#blur3)" transform="translate(2 4)"/>',
     f'    <polygon points="{paper}" fill="url(#sleeveTop)" stroke="rgba(120,100,80,.28)" stroke-width="1.1" stroke-linejoin="round"/>',
+    flap(0),
 ])
 
 page = Path(__file__).resolve().parent.parent / "src/index.html"

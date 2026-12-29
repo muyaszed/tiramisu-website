@@ -34,7 +34,8 @@
      sequence plays out beat by beat as you scroll through it:
      the empty tub rises up under the hovering layers, the layers
      lower into the tub, the clear cover drops in from above,
-     and finally the paper label comes down flat onto the cover. It all stays settled a bit lower than the middle,
+     and finally the paper label comes down onto the cover and folds over the
+     edge to seal it. It all stays settled a bit lower than the middle,
      in the clear space between the heading text and the hours
      and button below, scaled to fit that space so it covers
      neither, and leaves with the section at the end.
@@ -249,14 +250,26 @@
     return n*(t-=2.625/d)*t+.984375;
   }
   function smooth(t){t=clamp01(t);return t*t*(3-2*t)}
-  /* the label: it floats down level onto the middle of the cover,
-     its shadow closing up under it as it lands */
+  /* the label: it comes down level onto the cover, its shadow
+     closing up under it, then its flaps fold down over the join
+     between cover and tub to seal it */
+  var flaps=Array.prototype.slice.call(label.querySelectorAll(".label-flap")).map(function(el){
+    function nums(n){return el.getAttribute("data-"+n).split(",").map(Number)}
+    return {el:el,edge:nums("edge"),out:nums("out"),down:nums("down")[0]};
+  });
   function setLabel(t){
-    var up=1-easeOutCubic(t);
-    label.setAttribute("opacity",Math.min(1,t*4).toFixed(3));
+    var up=1-easeOutCubic(clamp01(t/0.6)),fold=smooth((t-0.55)/0.45)*Math.PI/2;
+    label.setAttribute("opacity",Math.min(1,t*6).toFixed(3));
     label.setAttribute("transform","translate(0 "+(-150*up).toFixed(1)+")");
     labelShade.setAttribute("transform","translate(2 "+(4+150*up).toFixed(1)+")");
     labelShade.setAttribute("opacity",(1-0.7*up).toFixed(2));
+    flaps.forEach(function(f){
+      var e=f.edge,x=f.out[0]*Math.cos(fold),y=f.out[1]*Math.cos(fold)+f.down*Math.sin(fold);
+      f.el.setAttribute("points",[[e[0],e[1]],[e[2],e[3]],[e[2]+x,e[3]+y],[e[0]+x,e[1]+y]]
+        .map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" "));
+      /* the far flap goes out of sight behind the tub */
+      if(f.out[0]<0)f.el.setAttribute("opacity",y>-4?"0":"1");
+    });
   }
   /* the tub's own rim shows less once the lid closes over it */
   function setRim(t){tubRims.forEach(function(el){el.setAttribute("opacity",(1-0.8*smooth((t-0.6)/0.4)).toFixed(2))})}
@@ -557,7 +570,8 @@
          0.00-0.20  the empty tub rises up under the layers
          0.22-0.42  the layers lower into the tub and settle
          0.50-0.70  the clear cover drops in from above
-         0.76-0.94  the label comes down onto the cover
+         0.76-0.94  the label comes down onto the cover, then folds
+                    over the edge to seal it
        with a short hold between beats, and the finished tub held
        at the end before the section scrolls away. */
     var settleT=phase(tops[5]-0.22*vh,tops[5]+0.05*vh);

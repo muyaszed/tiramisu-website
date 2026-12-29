@@ -408,6 +408,11 @@
       <stop offset="0.65" stop-color="rgba(190,216,226,.13)"/>
       <stop offset="1" stop-color="rgba(140,170,182,.20)"/>
     </linearGradient>
+    <linearGradient id="sleeveFront" gradientUnits="userSpaceOnUse" x1="85" y1="0" x2="623" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#f0ebdf"/>
+      <stop offset="1" stop-color="#e0d8c6"/>
+    </linearGradient>
     <linearGradient id="sleeveTop" gradientUnits="userSpaceOnUse" x1="85" y1="0" x2="623" y2="0">
       <stop offset="0" stop-color="#fffefb"/>
       <stop offset="0.6" stop-color="#faf6ec"/>
@@ -537,11 +542,12 @@
     <polyline points="596.3,121.9 595.5,119.2 593.1,116.5 589.3,114.0 584.0,111.7 577.4,109.6 476.7,82.3 469.0,80.6 460.4,79.1 451.1,78.1 441.2,77.4 431.1,77.2 421.0,77.4 411.2,78.1 401.9,79.1 393.2,80.6 385.5,82.3 108.7,157.2 102.2,159.3 96.9,161.7 93.0,164.2 90.6,166.8 89.9,169.6 90.6,172.3 93.0,175.0 96.9,177.5 102.2,179.8 108.7,181.9 209.4,209.1 217.1,210.9 225.7,212.4 235.1,213.4 244.9,214.0 255.0,214.3 265.1,214.0 274.9,213.4 284.3,212.4 292.9,210.9 300.6,209.1 577.4,134.3 584.0,132.2 589.3,129.8 593.1,127.3 595.5,124.6 596.3,121.9" fill="none" stroke="rgba(236,245,247,.92)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 
-  <!-- the white paper label, last of all: it comes down flat onto
-       the middle of the cover -->
+  <!-- the white paper label, last of all: it comes down onto the
+       cover, then folds over the edge and seals the join -->
   <g id="label" opacity="0">
-    <polygon id="labelShade" points="303.8,183.6 483.0,135.1 382.4,107.9 203.1,156.4" fill="rgba(43,22,12,.30)" filter="url(#blur3)" transform="translate(2 4)"/>
-    <polygon points="303.8,183.6 483.0,135.1 382.4,107.9 203.1,156.4" fill="url(#sleeveTop)" stroke="rgba(120,100,80,.28)" stroke-width="1.1" stroke-linejoin="round"/>
+    <polygon id="labelShade" points="388.7,185.3 489.3,158.1 395.0,132.6 294.3,159.8" fill="rgba(43,22,12,.30)" filter="url(#blur3)" transform="translate(2 4)"/>
+    <polygon points="388.7,185.3 489.3,158.1 395.0,132.6 294.3,159.8" fill="url(#sleeveTop)" stroke="rgba(120,100,80,.28)" stroke-width="1.1" stroke-linejoin="round"/>
+    <polygon class="label-flap" data-edge="388.7,185.3,489.3,158.1" data-out="84.9,23.0" data-down="115.6" points="388.7,185.3 489.3,158.1 489.3,273.7 388.7,300.9" fill="url(#sleeveFront)" stroke="rgba(120,100,80,.28)" stroke-width="1.1" stroke-linejoin="round"/>
   </g>
 </svg>
 </div>
@@ -632,7 +638,7 @@
     <div class="j-head">
       <div class="no">Complete</div>
       <h2 class="anton">In the<br><em>tub!</em></h2>
-      <p>Keep scrolling. The layers settle into the clear tub, the cover comes on, and finally the label goes on top. Chilled and waiting for pick up.</p>
+      <p>Keep scrolling. The layers settle into the clear tub, the cover comes on, and finally the label seals it. Chilled and waiting for pick up.</p>
     </div>
     <div class="j-bottom">
       <span class="finale-hours">Order Monday to Wednesday<br>Collect or get it delivered Saturday</span>
@@ -924,7 +930,8 @@ window.STRATA_CONFIG = {
      sequence plays out beat by beat as you scroll through it:
      the empty tub rises up under the hovering layers, the layers
      lower into the tub, the clear cover drops in from above,
-     and finally the paper label comes down flat onto the cover. It all stays settled a bit lower than the middle,
+     and finally the paper label comes down onto the cover and folds over the
+     edge to seal it. It all stays settled a bit lower than the middle,
      in the clear space between the heading text and the hours
      and button below, scaled to fit that space so it covers
      neither, and leaves with the section at the end.
@@ -1139,14 +1146,26 @@ window.STRATA_CONFIG = {
     return n*(t-=2.625/d)*t+.984375;
   }
   function smooth(t){t=clamp01(t);return t*t*(3-2*t)}
-  /* the label: it floats down level onto the middle of the cover,
-     its shadow closing up under it as it lands */
+  /* the label: it comes down level onto the cover, its shadow
+     closing up under it, then its flaps fold down over the join
+     between cover and tub to seal it */
+  var flaps=Array.prototype.slice.call(label.querySelectorAll(".label-flap")).map(function(el){
+    function nums(n){return el.getAttribute("data-"+n).split(",").map(Number)}
+    return {el:el,edge:nums("edge"),out:nums("out"),down:nums("down")[0]};
+  });
   function setLabel(t){
-    var up=1-easeOutCubic(t);
-    label.setAttribute("opacity",Math.min(1,t*4).toFixed(3));
+    var up=1-easeOutCubic(clamp01(t/0.6)),fold=smooth((t-0.55)/0.45)*Math.PI/2;
+    label.setAttribute("opacity",Math.min(1,t*6).toFixed(3));
     label.setAttribute("transform","translate(0 "+(-150*up).toFixed(1)+")");
     labelShade.setAttribute("transform","translate(2 "+(4+150*up).toFixed(1)+")");
     labelShade.setAttribute("opacity",(1-0.7*up).toFixed(2));
+    flaps.forEach(function(f){
+      var e=f.edge,x=f.out[0]*Math.cos(fold),y=f.out[1]*Math.cos(fold)+f.down*Math.sin(fold);
+      f.el.setAttribute("points",[[e[0],e[1]],[e[2],e[3]],[e[2]+x,e[3]+y],[e[0]+x,e[1]+y]]
+        .map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" "));
+      /* the far flap goes out of sight behind the tub */
+      if(f.out[0]<0)f.el.setAttribute("opacity",y>-4?"0":"1");
+    });
   }
   /* the tub's own rim shows less once the lid closes over it */
   function setRim(t){tubRims.forEach(function(el){el.setAttribute("opacity",(1-0.8*smooth((t-0.6)/0.4)).toFixed(2))})}
@@ -1447,7 +1466,8 @@ window.STRATA_CONFIG = {
          0.00-0.20  the empty tub rises up under the layers
          0.22-0.42  the layers lower into the tub and settle
          0.50-0.70  the clear cover drops in from above
-         0.76-0.94  the label comes down onto the cover
+         0.76-0.94  the label comes down onto the cover, then folds
+                    over the edge to seal it
        with a short hold between beats, and the finished tub held
        at the end before the section scrolls away. */
     var settleT=phase(tops[5]-0.22*vh,tops[5]+0.05*vh);
