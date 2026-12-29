@@ -34,13 +34,13 @@
      sequence plays out beat by beat as you scroll through it:
      the empty tub rises up under the hovering layers, the layers
      lower into the tub, the clear cover drops in from above,
-     and finally the paper label wraps across the cover and down
-     the front. It all stays settled a bit lower than the middle,
+     and finally the paper label comes down onto the cover and folds over the
+     edge to seal it. It all stays settled a bit lower than the middle,
      in the clear space between the heading text and the hours
      and button below, scaled to fit that space so it covers
      neither, and leaves with the section at the end.
      Everything is tied to scroll position, so scrolling back up
-     plays it in reverse. The slice is an SVG (viewBox 590x382),
+     plays it in reverse. The slice is an SVG (viewBox 590x448),
      so fall distances in screen pixels are converted to SVG
      units with unitsPerPx.
      ========================================================== */
@@ -49,10 +49,9 @@
       tubBack=document.getElementById("tubBack"),
       tubFront=document.getElementById("tubFront"),
       cover=document.getElementById("cover"),
+      tubRims=Array.prototype.slice.call(document.querySelectorAll(".tub-rim")),
       label=document.getElementById("label"),
-      labelTopClip=document.getElementById("labelTopClipPoly"),
-      labelFrontClip=document.getElementById("labelFrontClipPoly"),
-      labelEdge=document.getElementById("labelEdge"),
+      labelShade=document.getElementById("labelShade"),
       shadow=document.getElementById("sliceShadow"),
       cocoaReal=document.getElementById("cocoaReal"),
       layers=Array.prototype.slice.call(stackWrap.querySelectorAll(".s-layer")),
@@ -87,11 +86,11 @@
       var x=4+rnd()*332,y=4+rnd()*162;
       var dx=Math.max(Math.abs(x-170)-132,0),dy=Math.max(Math.abs(y-85)-47,0);
       if(dx*dx+dy*dy>1444)continue;   /* keep inside the rounded corners */
-      out.push(bit(255+x-y,420-0.270588*(x+y)-118,true));
+      out.push(bit(255+x-y,420-0.270588*(x+y)-184,true));
       placed++;
     }
     for(var i=0;i<170;i++){
-      var ex,ey,ez=102+rnd()*15;
+      var ex,ey,ez=168+rnd()*15;
       if(rnd()<0.72){ex=10+rnd()*320;ey=rnd()*5}
       else{ex=rnd()*5;ey=10+rnd()*150}
       out.push(bit(255+ex-ey,420-0.270588*(ex+ey)-ez,false));
@@ -251,35 +250,30 @@
     return n*(t-=2.625/d)*t+.984375;
   }
   function smooth(t){t=clamp01(t);return t*t*(3-2*t)}
-  /* the label wrapping round: the paper first crosses the cover
-     from its back edge to the front edge, then folds down the
-     front of the tub. Growing the two clip polygons is what
-     shows the wrap; a faint edge line rides the fold. */
-  function setLabelWrap(t){
-    var topT=smooth(t/0.55),frontT=smooth((t-0.45)/0.55);
-    function mix(a,b,k){return (a+(b-a)*k).toFixed(1)}
-    /* top panel, back edge (178,197)-(314,166) to front (376,265)-(512,234) */
-    labelTopClip.setAttribute("points",
-      "178,197 314,166 "+mix(314,512,topT)+","+mix(166,234,topT)+" "+
-      mix(178,376,topT)+","+mix(197,265,topT));
-    /* front panel, top edge (376,250)-(512,219) down to (376,404)-(512,374) */
-    labelFrontClip.setAttribute("points",
-      "376,250 512,219 512,"+mix(219,374,frontT)+" 376,"+mix(250,404,frontT));
-    label.setAttribute("opacity",t>0?"1":"0");
-    if(topT>0&&topT<1){
-      labelEdge.setAttribute("points",
-        mix(189,387,topT)+","+mix(204.3,257.9,topT)+" "+
-        mix(303,501,topT)+","+mix(173.4,227,topT));
-      labelEdge.setAttribute("opacity","1");
-    }else if(frontT>0&&frontT<1){
-      labelEdge.setAttribute("points",
-        "387,"+mix(257.9,395.9,frontT)+" 501,"+mix(227,365,frontT));
-      labelEdge.setAttribute("opacity","1");
-    }else{
-      labelEdge.setAttribute("opacity","0");
-    }
+  /* the label: it comes down level onto the cover, its shadow
+     closing up under it, then its flaps fold down over the join
+     between cover and tub to seal it */
+  var flaps=Array.prototype.slice.call(label.querySelectorAll(".label-flap")).map(function(el){
+    function nums(n){return el.getAttribute("data-"+n).split(",").map(Number)}
+    return {el:el,edge:nums("edge"),out:nums("out"),down:nums("down")[0]};
+  });
+  function setLabel(t){
+    var up=1-easeOutCubic(clamp01(t/0.6)),fold=smooth((t-0.55)/0.45)*Math.PI/2;
+    label.setAttribute("opacity",Math.min(1,t*6).toFixed(3));
+    label.setAttribute("transform","translate(0 "+(-150*up).toFixed(1)+")");
+    labelShade.setAttribute("transform","translate(2 "+(4+150*up).toFixed(1)+")");
+    labelShade.setAttribute("opacity",(1-0.7*up).toFixed(2));
+    flaps.forEach(function(f){
+      var e=f.edge,x=f.out[0]*Math.cos(fold),y=f.out[1]*Math.cos(fold)+f.down*Math.sin(fold);
+      f.el.setAttribute("points",[[e[0],e[1]],[e[2],e[3]],[e[2]+x,e[3]+y],[e[0]+x,e[1]+y]]
+        .map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" "));
+      /* the far flap goes out of sight behind the tub */
+      if(f.out[0]<0)f.el.setAttribute("opacity",y>-4?"0":"1");
+    });
   }
-  function unitsPerPx(){return 382/Math.max(1,sliceFixed.clientHeight)}
+  /* the tub's own rim shows less once the lid closes over it */
+  function setRim(t){tubRims.forEach(function(el){el.setAttribute("opacity",(1-0.8*smooth((t-0.6)/0.4)).toFixed(2))})}
+  function unitsPerPx(){return 448/Math.max(1,sliceFixed.clientHeight)}
 
   /* section tops and heights, measured so the drops line up with
      the sections on any screen size */
@@ -319,7 +313,7 @@
       rng.selectNodeContents(c);textRight=Math.max(textRight,rng.getBoundingClientRect().right)})});
     var pad=Math.max(24,Math.min(84,vw*0.06)),
         areaL=textRight+32,areaR=vw-pad,
-        w=Math.max(160,Math.min(780,areaR-areaL,vh*0.56*1.545));
+        w=Math.max(160,Math.min(780,areaR-areaL,vh*0.62*1.317));
     sliceFixed.style.width=w+"px";
     sliceFixed.style.left=((areaL+areaR)/2)+"px";
     root.style.setProperty("--slice-x",((areaL+areaR)/2)+"px");
@@ -431,7 +425,7 @@
       cocoaReal.setAttribute("opacity","1");
       pours.forEach(function(po){if(po)po.g.setAttribute("opacity","0")});
       [tubBack,tubFront,cover].forEach(function(el){el.setAttribute("opacity","1");el.removeAttribute("transform")});
-      setLabelWrap(1);
+      setLabel(1);setRim(1);
       stackWrap.removeAttribute("transform");
       cocoaBits.forEach(function(p){
         p.el.setAttribute("opacity",p.opacity*BIT_REST);
@@ -576,8 +570,8 @@
          0.00-0.20  the empty tub rises up under the layers
          0.22-0.42  the layers lower into the tub and settle
          0.50-0.70  the clear cover drops in from above
-         0.76-0.94  the label wraps across the cover, then down
-                    the front
+         0.76-0.94  the label comes down onto the cover, then folds
+                    over the edge to seal it
        with a short hold between beats, and the finished tub held
        at the end before the section scrolls away. */
     var settleT=phase(tops[5]-0.22*vh,tops[5]+0.05*vh);
@@ -601,7 +595,7 @@
        the tub and land with a small bounce */
     var hover=easeOutCubic(settleT);
     var inT=beat(0.22,0.42);
-    var stackY=-112*hover*(1-easeOutBounce(inT));
+    var stackY=-170*hover*(1-easeOutBounce(inT));
     if(inT>0.8&&inT<1)impact=Math.max(impact,Math.sin((inT-0.8)/0.2*Math.PI)*0.8);
 
     /* beat 3: the cover comes in from above, straightening as it
@@ -610,11 +604,12 @@
     cover.setAttribute("opacity",(coverT<=0?0:Math.min(1,coverT*4)).toFixed(3));
     cover.setAttribute("transform",
       "translate(0 "+((1-coverE)*-300).toFixed(1)+")"+
-      " rotate("+((1-coverE)*-5).toFixed(2)+" 340 220)");
+      " rotate("+((1-coverE)*-5).toFixed(2)+" 343 154)");
     if(coverT>0.86&&coverT<1)impact=Math.max(impact,Math.sin((coverT-0.86)/0.14*Math.PI)*0.35);
 
-    /* beat 4: finally the label wraps around */
-    setLabelWrap(beat(0.76,0.94));
+    /* beat 4: finally the label goes on */
+    setLabel(beat(0.76,0.94));
+    setRim(coverT);
 
     var scaleY=(1+stretch)*(1-0.045*impact);   /* stretch falling, squash landing */
     var scaleX=(1-0.4*stretch)*(1+0.02*impact);
