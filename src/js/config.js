@@ -43,9 +43,9 @@ window.STRATA_CONFIG = {
     heading: "Hear about the monthly special first",
     /* Wording while the countdown is showing (before orders open) */
     launchHeading: "Be one of the first 30 on the list",
-    launchNote: "The first 30 subscribers get early access to the Founders\u2019 Box: 3 Solo tiramisus for \u00a320, before orders open to everyone. Unsubscribe any time.",
+    launchNote: "The first 30 subscribers get early access to the Founders\u2019 Box: 3 tiramisu tubs for \u00a320, before orders open to everyone. Unsubscribe any time.",
     /* Used instead of launchNote while showPrices is false */
-    launchNoteNoPrices: "The first 30 subscribers get early access to the Founders\u2019 Box: 3 Solo tiramisus, before orders open to everyone. Unsubscribe any time.",
+    launchNoteNoPrices: "The first 30 subscribers get early access to the Founders\u2019 Box: 3 tiramisu tubs, before orders open to everyone. Unsubscribe any time.",
     thanks: "Almost there. Check your inbox and tap the link to confirm."
   },
 
@@ -73,11 +73,10 @@ window.STRATA_CONFIG = {
     nearbyFee: 0                            /* e.g. 2.5 for £2.50, outside Diss but within radiusMiles */
   },
 
-  /* Prices are for one Solo slice. Image paths are relative to the page,
+  /* Prices are for one tub. Image paths are relative to the page,
      or use full URLs from your platform's file/media library.
      buyUrl (for order.mode "link") can be one URL for the flavour, or one per
-     size, e.g. { "Solo slice": "https://shop.example.com/products/classic?variant=1",
-                   "Duo box": "...", "Party tray": "..." }.
+     size, e.g. { "Individual tub": "https://shop.example.com/products/classic?variant=1" }.
      {qty} in a URL is replaced with the chosen quantity. */
   flavours: [
   {
@@ -109,22 +108,13 @@ window.STRATA_CONFIG = {
   }
 ],
 
-  /* mult is the price multiplier of a Solo slice. */
+  /* One size for now. Add more entries here and the page shows a size picker again.
+     mult multiplies the flavour's price, e.g. 1.9 for a box of two. */
   sizes: [
   {
-    "name": "Solo slice",
+    "name": "Individual tub",
     "mult": 1.0,
     "note": "for one"
-  },
-  {
-    "name": "Duo box",
-    "mult": 1.9,
-    "note": "two slices"
-  },
-  {
-    "name": "Party tray",
-    "mult": 6.5,
-    "note": "serves 8 to 10"
   }
 ]
 };

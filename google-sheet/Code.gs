@@ -352,7 +352,7 @@ function phone_(s) {
 
 /* Run this once from the editor to try it: it adds a test order row and sends the email. */
 function testOrder() {
-  doPost({ parameter: { id: "TEST-" + Date.now() % 100000, flavour: "Classic", size: "Solo slice (for one)",
+  doPost({ parameter: { id: "TEST-" + Date.now() % 100000, flavour: "Classic", size: "Individual tub (for one)",
     quantity: "1", total: "£7.50", name: "Test customer", contact: "07700 900000",
     collection: "Test order", notes: "This is a test, cancel me" } }, true);
 }

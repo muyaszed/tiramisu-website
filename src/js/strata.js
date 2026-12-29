@@ -675,7 +675,9 @@
     grid.appendChild(b);
   });
   var sizeSeg=document.getElementById("sizeSeg");
-  SIZES.forEach(function(s,i){
+  if(SIZES.length===1){                       /* one size: say what it is, nothing to pick */
+    sizeSeg.className="one-size";sizeSeg.textContent=SIZES[0].name+", "+SIZES[0].note;
+  }else SIZES.forEach(function(s,i){
     var b=document.createElement("button");
     b.textContent=s.name;
     b.addEventListener("click",function(){sel.size=i;render()});
@@ -826,7 +828,7 @@
     dayLabel.textContent=win.collect?(DEL?"":"Collect on ")+nice(win.collect,true):"Collection";
   }
   if(mode==="sheet"){
-    document.getElementById("menuLede").textContent="Pick a flavour, pick a size, and send us your order. We make it fresh, you "+(DEL?"collect it or we deliver it":"collect it")+" cold, everyone is happy.";
+    document.getElementById("menuLede").textContent="Pick a flavour"+(SIZES.length>1?", pick a size,":"")+" and send us your order. We make it fresh, you "+(DEL?"collect it or we deliver it":"collect it")+" cold, everyone is happy.";
     var FULL={Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday",Sun:"Sunday"};
     document.getElementById("orderNote").textContent=(SCHED?"Order "+FULL[SCHED.orderDays[0]]+" to "+FULL[SCHED.orderDays[SCHED.orderDays.length-1]]+
       " for "+FULL[SCHED.collectionDay||"Sat"]+". ":"")+"We confirm every order, then let you know how to pay.";

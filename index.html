@@ -225,6 +225,7 @@
   .box h3{margin:0 0 4px;font-size:34px}
   .box .sub{opacity:.75;font-size:14px;margin:0 0 20px}
   .box label{display:block;font-size:11px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;opacity:.7;margin:18px 0 8px}
+  .one-size{font-weight:700}
   .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
   .seg button{border:2px solid rgba(247,236,218,.35);background:transparent;color:var(--cream);border-radius:999px;
     padding:10px 8px;font-weight:700;line-height:1.2}
@@ -655,7 +656,7 @@
 <!-- MENU / BUILDER -->
 <section class="menu" id="menu">
   <h2 class="anton reveal">Build your box</h2>
-  <p class="lede reveal" id="menuLede">Pick a flavour, pick a size, copy your order and send it to us by DM. We make it fresh, you collect it cold, everyone is happy.</p>
+  <p class="lede reveal" id="menuLede">Pick a flavour, copy your order and send it to us by DM. We make it fresh, you collect it cold, everyone is happy.</p>
   <div class="builder">
     <div class="flavours" id="flavourGrid"></div>
     <aside class="box" aria-label="Your order">
@@ -726,8 +727,8 @@
   <details><summary>Is it really alcohol free?</summary><p>Yes, completely. Traditional tiramisu often uses Marsala wine. Ours uses strong espresso and vanilla instead, so it is halal friendly and everyone at the table can have a slice.</p></details>
   <details><summary>When can I order?</summary><p>Orders open Monday to Wednesday each week, and everything is ready on Saturday, to collect, or delivered free within Diss. Some weeks we take a break, and the order box will tell you when the next window opens.</p></details>
   <details><summary>Can I get it gluten free?</summary><p>Yes. Just say so in the notes when you order and we will make a gluten free batch fresh for Saturday.</p></details>
-  <details><summary>How big is a slice?</summary><p>Generous. One slice is a proper dessert for one person, or a very optimistic share for two. The Duo and Party Tray sizes are there for a reason.</p></details>
-  <details><summary>Do you do whole trays for events?</summary><p>We do. Party trays in any flavour, and mixed trays if your guests cannot agree, which they will not. Order them in the usual Monday to Wednesday window.</p></details>
+  <details><summary>How big is one tiramisu?</summary><p>Generous. Each one comes in its own individual tub, a proper dessert for one person, or a very optimistic share for two. It is the only size we make for now.</p></details>
+  <details><summary>Can I order for a party?</summary><p>Yes. We do not make big trays for now, so order a tub for each guest, and mix the flavours if they cannot agree, which they will not. Order in the usual Monday to Wednesday window.</p></details>
   <details><summary>What is this month's special?</summary><p>It changes every month. Salted caramel, Eton mess and dark chocolate Biscoff have all had their moment. Check our socials, or just turn up and be surprised.</p></details>
 </section>
 
@@ -808,9 +809,9 @@ window.STRATA_CONFIG = {
     heading: "Hear about the monthly special first",
     /* Wording while the countdown is showing (before orders open) */
     launchHeading: "Be one of the first 30 on the list",
-    launchNote: "The first 30 subscribers get early access to the Founders\u2019 Box: 3 Solo tiramisus for \u00a320, before orders open to everyone. Unsubscribe any time.",
+    launchNote: "The first 30 subscribers get early access to the Founders\u2019 Box: 3 tiramisu tubs for \u00a320, before orders open to everyone. Unsubscribe any time.",
     /* Used instead of launchNote while showPrices is false */
-    launchNoteNoPrices: "The first 30 subscribers get early access to the Founders\u2019 Box: 3 Solo tiramisus, before orders open to everyone. Unsubscribe any time.",
+    launchNoteNoPrices: "The first 30 subscribers get early access to the Founders\u2019 Box: 3 tiramisu tubs, before orders open to everyone. Unsubscribe any time.",
     thanks: "Almost there. Check your inbox and tap the link to confirm."
   },
 
@@ -838,11 +839,10 @@ window.STRATA_CONFIG = {
     nearbyFee: 0                            /* e.g. 2.5 for £2.50, outside Diss but within radiusMiles */
   },
 
-  /* Prices are for one Solo slice. Image paths are relative to the page,
+  /* Prices are for one tub. Image paths are relative to the page,
      or use full URLs from your platform's file/media library.
      buyUrl (for order.mode "link") can be one URL for the flavour, or one per
-     size, e.g. { "Solo slice": "https://shop.example.com/products/classic?variant=1",
-                   "Duo box": "...", "Party tray": "..." }.
+     size, e.g. { "Individual tub": "https://shop.example.com/products/classic?variant=1" }.
      {qty} in a URL is replaced with the chosen quantity. */
   flavours: [
   {
@@ -874,22 +874,13 @@ window.STRATA_CONFIG = {
   }
 ],
 
-  /* mult is the price multiplier of a Solo slice. */
+  /* One size for now. Add more entries here and the page shows a size picker again.
+     mult multiplies the flavour's price, e.g. 1.9 for a box of two. */
   sizes: [
   {
-    "name": "Solo slice",
+    "name": "Individual tub",
     "mult": 1.0,
     "note": "for one"
-  },
-  {
-    "name": "Duo box",
-    "mult": 1.9,
-    "note": "two slices"
-  },
-  {
-    "name": "Party tray",
-    "mult": 6.5,
-    "note": "serves 8 to 10"
   }
 ]
 };
@@ -1572,7 +1563,9 @@ window.STRATA_CONFIG = {
     grid.appendChild(b);
   });
   var sizeSeg=document.getElementById("sizeSeg");
-  SIZES.forEach(function(s,i){
+  if(SIZES.length===1){                       /* one size: say what it is, nothing to pick */
+    sizeSeg.className="one-size";sizeSeg.textContent=SIZES[0].name+", "+SIZES[0].note;
+  }else SIZES.forEach(function(s,i){
     var b=document.createElement("button");
     b.textContent=s.name;
     b.addEventListener("click",function(){sel.size=i;render()});
@@ -1723,7 +1716,7 @@ window.STRATA_CONFIG = {
     dayLabel.textContent=win.collect?(DEL?"":"Collect on ")+nice(win.collect,true):"Collection";
   }
   if(mode==="sheet"){
-    document.getElementById("menuLede").textContent="Pick a flavour, pick a size, and send us your order. We make it fresh, you "+(DEL?"collect it or we deliver it":"collect it")+" cold, everyone is happy.";
+    document.getElementById("menuLede").textContent="Pick a flavour"+(SIZES.length>1?", pick a size,":"")+" and send us your order. We make it fresh, you "+(DEL?"collect it or we deliver it":"collect it")+" cold, everyone is happy.";
     var FULL={Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday",Sun:"Sunday"};
     document.getElementById("orderNote").textContent=(SCHED?"Order "+FULL[SCHED.orderDays[0]]+" to "+FULL[SCHED.orderDays[SCHED.orderDays.length-1]]+
       " for "+FULL[SCHED.collectionDay||"Sat"]+". ":"")+"We confirm every order, then let you know how to pay.";

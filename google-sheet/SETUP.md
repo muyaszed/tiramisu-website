@@ -58,7 +58,7 @@ Then place a test order on the live site and check that it shows up on the dashb
 
 ## Day to day, on the dashboard
 
-Orders are grouped by collection day. Each day starts with **what to make**, for example "Classic: 4 × Solo slice, 1 × Party tray". Tabs at the top filter by stage: **To do**, **New**, **Awaiting payment**, **Paid** and **Done**.
+Orders are grouped by collection day. Each day starts with **what to make**, for example "Classic: 4 × Individual tub". Tabs at the top filter by stage: **To do**, **New**, **Awaiting payment**, **Paid** and **Done**.
 
 1. **New order:** in the Monzo Business app, make a one-off payment link (or invoice) for the order's total, with the order number as the reference. Copy the link, paste it into the order's **Monzo payment link** box, and tap **Confirm & send**.
    - If the customer gave an **email**, they're emailed the link with their total and order number.
