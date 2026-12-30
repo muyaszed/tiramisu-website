@@ -77,7 +77,10 @@ window.STRATA_CONFIG = {
      or use full URLs from your platform's file/media library.
      buyUrl (for order.mode "link") can be one URL for the flavour, or one per
      size, e.g. { "Individual tub": "https://shop.example.com/products/classic?variant=1" }.
-     {qty} in a URL is replaced with the chosen quantity. */
+     {qty} in a URL is replaced with the chosen quantity.
+     allergens: what each flavour contains, e.g. "milk, egg, wheat". Check it against
+     your recipe and every packet, and keep it the same as the tub label. It shows on
+     the menu card and in the questions at the bottom. While it is empty, nothing shows. */
   flavours: [
   {
     "name": "Classic",
@@ -86,6 +89,7 @@ window.STRATA_CONFIG = {
     "img": "images/classic.jpg",
     "alt": "Classic tiramisu slice with cocoa dusting",
     "text": "Espresso soaked sponge, vanilla mascarpone, and a proper snowfall of cocoa. The one everything else is measured against.",
+    "allergens": "",
     "buyUrl": ""
   },
   {
@@ -95,6 +99,7 @@ window.STRATA_CONFIG = {
     "img": "images/matcha.jpg",
     "alt": "Matcha blueberry tiramisu dusted bright green",
     "text": "Ceremonial grade matcha dusted thick over vanilla cream, with a ribbon of blueberry compote through the middle. Earthy, bright, and dangerously easy to finish.",
+    "allergens": "",
     "buyUrl": ""
   },
   {
@@ -104,6 +109,7 @@ window.STRATA_CONFIG = {
     "img": "images/biscoff.jpg",
     "alt": "Biscoff tiramisu with caramel biscuit layers",
     "text": "Caramel biscuit layers, Biscoff cream, and crumbs on top. Tastes like the biscuit tin and a coffee shop had a baby.",
+    "allergens": "",
     "buyUrl": ""
   }
 ],

@@ -195,6 +195,7 @@
   .flav .in{padding:14px 16px 16px;flex:1;display:flex;flex-direction:column}
   .flav b{font-family:"Anton",sans-serif;font-size:24px;text-transform:uppercase;letter-spacing:.02em}
   .flav p{margin:4px 0 10px;font-size:14px;line-height:1.45;opacity:.8}
+  .flav .allergens{font-weight:700;opacity:1}
   .flav .row{margin-top:auto;display:flex;justify-content:space-between;align-items:center}
   .flav .price{font-weight:900;font-size:18px}
   .flav .tag{font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--caramel)}
@@ -247,6 +248,7 @@
   summary::-webkit-details-marker{display:none}
   summary::after{content:"+";flex:none;font-family:"Anton",sans-serif;font-size:24px;line-height:1;color:var(--caramel)}
   details[open] summary::after{content:"–"}
+  .allergen-list{list-style:none;margin:0 4px 14px;padding:0;line-height:1.8}
   details p{margin:0 4px 20px;line-height:1.65;max-width:62ch}
   footer{background:var(--espresso);color:var(--cream);text-align:center;padding:clamp(70px,10vw,120px) 20px 90px;overflow:clip}
   footer .big{font-size:clamp(56px,13vw,180px);line-height:.9;margin:0}
