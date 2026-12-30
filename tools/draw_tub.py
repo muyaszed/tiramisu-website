@@ -23,8 +23,8 @@ CORNER = 1.45                            # corner radius, read off the maker's p
 LID = 1.1                                # how far the lid comes down the sides
 TAPER = 0.15                             # how much narrower each side is at the base
 LABEL_ALONG = 5.08                       # label size along the tub
-LABEL_TOP, LABEL_DOWN = TUB_W, 2.03      # how much of it is on the lid, and down a side
-                                         # (a full-width label folds down both sides)
+LABEL_TOP, LABEL_DOWN = TUB_W, 4.06      # how much of it is on the lid, and down a side
+BOTH_SIDES = False                       # True: it folds down the far side as well
 
 # ---- the drawing ----
 K = 0.270588
@@ -128,7 +128,7 @@ def flap(v):
             f'fill="url(#sleeveFront)" stroke="rgba(120,100,80,.28)" stroke-width="1.1" stroke-linejoin="round"/>')
 
 
-label = "\n".join(([flap(W)] if LABEL_TOP >= TUB_W else []) + [
+label = "\n".join(([flap(W)] if BOTH_SIDES else []) + [
     f'    <polygon id="labelShade" points="{paper}" fill="rgba(43,22,12,.30)" filter="url(#blur3)" transform="translate(2 4)"/>',
     f'    <polygon points="{paper}" fill="url(#sleeveTop)" stroke="rgba(120,100,80,.28)" stroke-width="1.1" stroke-linejoin="round"/>',
     flap(0),
