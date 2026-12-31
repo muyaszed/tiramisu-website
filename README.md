@@ -14,6 +14,7 @@ It is plain HTML, CSS and JavaScript with no framework and no platform-specific 
 | `src/css/strata.css` | Styles. |
 | `src/js/strata.js` | Animations and the "Build your box" order builder. |
 | `src/images/` | Product photos, and the `layer-*.webp` cut-outs used by the scroll animation. |
+| `share.jpg` | The picture people see when a link to the site is shared (WhatsApp, Instagram, Facebook). |
 | `tools/cut_layers.py` | Remakes those cut-outs from the photos in `tools/layer-photos/`. |
 | `tools/draw_tub.py` | Redraws the tub, cover and label in the scroll animation from their real sizes in cm. |
 | `build.mjs` | Rebuilds `index.html` from `src/`. |
@@ -30,6 +31,10 @@ It is plain HTML, CSS and JavaScript with no framework and no platform-specific 
 ### Showing or hiding prices
 
 `showPrices` in `src/js/config.js` is `false` while the prices are being decided: the page shows no prices, and orders arrive with "To be confirmed" as the total. Set the final prices, change it to `true`, and rebuild.
+
+### The flavour screens
+
+Each flavour has its own full screen that slides in sideways while its layers drop in, from Scroll Shop Kit's horizontal format. The same picture is used on its menu card. In `src/js/config.js` set `color` (the screen), `ink` (its text), `word` (the big word behind) and `layers` (what is stacked, from the bottom up). To use a photo instead, set `layers` to `[]` and put the photo in `img`.
 
 ### Allergens
 
