@@ -13,6 +13,11 @@
 <meta property="og:url" content="https://tiermisu.co.uk/">
 <meta property="og:title" content="Tiermisu · Tiramisu. Stacked, never rushed.">
 <meta property="og:description" content="Fresh tiramisu made to order, for Saturday collection or delivery in Diss. Classic, Matcha Blueberry and Biscoff. Halal and alcohol free.">
+<meta property="og:image" content="https://tiermisu.co.uk/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three Tiermisu tiramisus: Classic, Matcha Blueberry and Biscoff">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,400;0,500;0,700;0,900;1,400&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
@@ -71,6 +76,13 @@
     <image id="tx-finger1" href="images/layer-finger1.webp" x="-95" y="-170" width="445.2" height="182.2"/>
     <image id="tx-finger2" href="images/layer-finger2.webp" x="-95" y="-170" width="445.2" height="182.2"/>
     <image id="tx-cream" href="images/layer-cream.webp" x="-190" y="-220" width="550" height="242.2"/>
+    <!-- the other flavours, from the same photos -->
+    <image id="tx-biscuit1" href="images/layer-biscuit1.webp" x="-95" y="-170" width="445.2" height="182.2"/>
+    <image id="tx-biscuit2" href="images/layer-biscuit2.webp" x="-95" y="-170" width="445.2" height="182.2"/>
+    <image id="tx-cream-biscoff" href="images/layer-cream-biscoff.webp" x="-190" y="-220" width="550" height="242.2"/>
+    <image id="tx-blueberry" href="images/layer-blueberry.webp" x="-190" y="-220" width="550" height="242.2"/>
+    <image id="tx-matcha" href="images/layer-matcha.webp" x="-190" y="-220" width="550" height="242.2"/>
+    <image id="tx-crumbs" href="images/layer-crumbs.webp" x="-190" y="-220" width="550" height="242.2"/>
     <image id="tx-cocoa" href="images/layer-cocoa.webp" x="-190" y="-220" width="550" height="242.2"/>
     <linearGradient id="pourGrad" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#cfc2a0"/><stop offset=".12" stop-color="#e9dfc6"/>
@@ -284,7 +296,7 @@
     </div>
     <div class="j-bottom">
       <span class="finale-hours">Order Monday to Wednesday<br>Collect or get it delivered Saturday</span>
-      <a class="finale-cta" href="#menu">Pick me up ↓</a>
+      <a class="finale-cta" href="#flavours">Pick me up ↓</a>
     </div>
     </div>
   </section>
@@ -292,6 +304,15 @@
 </main>
 
 <div class="marquee-wrap"><div class="marquee" aria-hidden="true"><div class="marquee-track" id="marqueeTrack"></div></div></div>
+
+<!-- THE FLAVOURS: one full screen each, sliding in sideways as you
+     scroll while the layers drop in. Filled from config.js -->
+<section class="show" id="flavours" aria-label="Our flavours">
+  <div class="show-pin">
+    <div class="show-panels" id="showPanels"></div>
+    <div class="show-tabs" id="showTabs"></div>
+  </div>
+</section>
 
 <!-- MENU / BUILDER -->
 <section class="menu" id="menu">
@@ -353,11 +374,11 @@
 
 <!-- FRESH -->
 <section class="fresh">
-  <h2 class="anton reveal">Fresh today.<br>Gone tonight.</h2>
+  <h2 class="anton reveal">Fresh for<br>Saturday.</h2>
   <div class="steps">
-    <article class="step reveal"><div class="n">01</div><h3>Made in the morning</h3><p>Sponge soaked, cream whipped, layers stacked before lunch. Nothing sits around for days, because tiramisu deserves better and so do you.</p></article>
+    <article class="step reveal"><div class="n">01</div><h3>Made to order</h3><p>Orders close on Wednesday. Only then do we soak the sponge, whip the cream and stack the layers, so every tub is made for somebody.</p></article>
     <article class="step reveal"><div class="n">02</div><h3>Chilled to set</h3><p>A few quiet hours in the fridge lets the espresso, cream and cocoa become one thing. This is the step impatient people skip. We do not.</p></article>
-    <article class="step reveal"><div class="n">03</div><h3>Sold until it is gone</h3><p>Small batches, three flavours, one monthly special. When the tray is empty, we close the hatch and start again tomorrow.</p></article>
+    <article class="step reveal"><div class="n">03</div><h3>Ready on Saturday</h3><p>Small batches, three flavours, one monthly special. Collect it cold, or we bring it to you in Diss. Then we wash up and start again on Monday.</p></article>
   </div>
 </section>
 
@@ -376,7 +397,7 @@
 <footer>
   <p class="finale-note hand">five layers later, all the way down here…</p>
   <p class="big anton">Still<br><span class="outline">Thinking?</span></p>
-  <img class="finale-img reveal" src="images/finale.jpg" alt="The finished classic tiramisu slice, all five layers formed and dusted with cocoa">
+  <img class="finale-img reveal" src="images/real-tiramisu.jpg" loading="lazy" alt="Our classic tiramisu on a plate, two layers of sponge and cream under a thick dusting of cocoa">
   <p>Your slice is in the fridge, getting better by the hour.</p>
   <a class="cta" href="#menu">Build your box ↑</a>
   <!-- newsletter signup; set newsletter.formUrl in config.js (hidden while it is empty) -->

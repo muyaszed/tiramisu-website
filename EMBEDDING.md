@@ -26,7 +26,7 @@ Host it as in option 1, then paste this into a custom HTML block on your platfor
 
 ## 3. Paste the whole file as a page
 
-Some platforms let a page use your own full HTML (for example a Shopify page template, a WordPress page template, or a BigCommerce raw HTML page). Paste the contents of `index.html` there. It is fully self-contained, about 900 KB because the photos are built in. To make it lighter, upload the photos in `src/images/` to your platform's file library, put their full URLs in `src/js/config.js`, and rebuild.
+Some platforms let a page use your own full HTML (for example a Shopify page template, a WordPress page template, or a BigCommerce raw HTML page). Paste the contents of `index.html` there. It is fully self-contained, about 900 KB because the photos are built in. The link preview picture, `share.jpg`, is separate: upload it too, and put its address in the `og:image` line near the top of the page.
 
 ## Connecting the order button to your shop
 

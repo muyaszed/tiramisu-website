@@ -80,14 +80,25 @@ window.STRATA_CONFIG = {
      {qty} in a URL is replaced with the chosen quantity.
      allergens: what each flavour contains, e.g. "milk, egg, wheat". Check it against
      your recipe and every packet, and keep it the same as the tub label. It shows on
-     the menu card and in the questions at the bottom. While it is empty, nothing shows. */
+     the menu card and in the questions at the bottom. While it is empty, nothing shows.
+
+     Each flavour also has its own full screen, which slides in sideways:
+     color:  the colour of that screen, ink: its text colour, word: the big word behind.
+     layers: what is stacked, from the bottom up. Drawn from the layer photos:
+             "fingers" (coffee-soaked), "biscuits" (caramel), "cream", "cream-biscoff",
+             "blueberry" (compote), and on top "cocoa", "matcha" or "crumbs".
+     img:    a photo to use instead. It is only used when layers is empty: []. */
   flavours: [
   {
     "name": "Classic",
     "tag": "The original",
     "price": 7.5,
-    "img": "images/classic.jpg",
-    "alt": "Classic tiramisu slice with cocoa dusting",
+    "color": "#e0a662",
+    "ink": "#2b160c",
+    "word": "Classic",
+    "layers": ["fingers", "cream", "fingers", "cream", "cocoa"],
+    "img": "",
+    "alt": "Classic tiramisu: soaked sponge, mascarpone cream and a cocoa top",
     "text": "Espresso soaked sponge, vanilla mascarpone, and a proper snowfall of cocoa. The one everything else is measured against.",
     "allergens": "",
     "buyUrl": ""
@@ -96,8 +107,12 @@ window.STRATA_CONFIG = {
     "name": "Matcha Blueberry",
     "tag": "The new one",
     "price": 8.0,
-    "img": "images/matcha.jpg",
-    "alt": "Matcha blueberry tiramisu dusted bright green",
+    "color": "#b9b2e8",
+    "ink": "#2b160c",
+    "word": "Matcha",
+    "layers": ["fingers", "cream", "blueberry", "fingers", "cream", "matcha"],
+    "img": "",
+    "alt": "Matcha blueberry tiramisu: blueberry compote through the middle and a matcha top",
     "text": "Ceremonial grade matcha dusted thick over vanilla cream, with a ribbon of blueberry compote through the middle. Earthy, bright, and dangerously easy to finish.",
     "allergens": "",
     "buyUrl": ""
@@ -106,8 +121,12 @@ window.STRATA_CONFIG = {
     "name": "Biscoff",
     "tag": "The crowd pleaser",
     "price": 8.5,
-    "img": "images/biscoff.jpg",
-    "alt": "Biscoff tiramisu with caramel biscuit layers",
+    "color": "#b8462a",
+    "ink": "#fff3e0",
+    "word": "Biscoff",
+    "layers": ["biscuits", "cream-biscoff", "biscuits", "cream-biscoff", "crumbs"],
+    "img": "",
+    "alt": "Biscoff tiramisu: caramel biscuit, Biscoff cream and a crumb top",
     "text": "Caramel biscuit layers, Biscoff cream, and crumbs on top. Tastes like the biscuit tin and a coffee shop had a baby.",
     "allergens": "",
     "buyUrl": ""

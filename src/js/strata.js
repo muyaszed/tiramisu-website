@@ -417,6 +417,7 @@
   function update(){
     var vh=window.innerHeight,y=smoothY,yr=window.scrollY;
     if(reduced)y=yr;
+    updateShow(y,vh);
     if(reduced){
       /* no falling: show the finished slice in its tub, above
          everything, staying on the "in the tub" section */
@@ -626,6 +627,99 @@
     sliceFixed.style.visibility="visible";
     sliceFixed.style.transform="translate(-50%,-50%) translate("+(finalShiftX*settle).toFixed(1)+"px,"+offset.toFixed(1)+"px) rotate("+tilt.toFixed(2)+"deg) scale("+cakeScale.toFixed(4)+")";
   }
+
+  /* ---------- the flavours: one screen each, sliding in sideways ----------
+     Scroll moves from one flavour to the next: the new colour slides in, its
+     layers drop onto each other, then it holds still for a while. Like the rest
+     of the page it follows the scroll position, so scrolling back up reverses it. */
+  var LAYER={                                 /* which photos make up each layer, and how thick it is */
+    "fingers":{h:40,use:[["finger2",-83,15.5],["finger1",0,39]]},
+    "biscuits":{h:40,use:[["biscuit2",-83,15.5],["biscuit1",0,39]]},
+    "cream":{h:52,use:[["cream",0,0]]},"cream-biscoff":{h:52,use:[["cream-biscoff",0,0]]},
+    "blueberry":{h:0,use:[["blueberry",0,0]],dust:true},
+    "cocoa":{h:0,use:[["cocoa",0,0]],dust:true},"matcha":{h:0,use:[["matcha",0,0]],dust:true},"crumbs":{h:0,use:[["crumbs",0,0]],dust:true}
+  };
+  function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
+  /* a picture of a finished flavour, stacked from the layer photos; or its own photo */
+  function flavourArt(f){
+    if(!f.layers||!f.layers.length)return '<img class="fl-photo" src="'+esc(f.img)+'" alt="'+esc(f.alt)+'">';
+    var y=420,out="";                         /* y: the surface the next layer lands on */
+    f.layers.forEach(function(n){
+      var L=LAYER[n];if(!L)return;
+      var base=L.dust?y+52:y;                 /* toppings sit on the cream they were cut from */
+      out+='<g class="fl-part"'+(L.dust?' data-dust="1"':"")+' data-y="'+(base-26)+'">'+L.use.map(function(u){
+        return '<use href="#tx-'+u[0]+'" x="'+(255+u[1])+'" y="'+(L.h===40?base-40+u[2]:base)+'"/>'}).join("")+"</g>";
+      y-=L.h;
+    });
+    return '<svg class="fl-art" viewBox="35 90 610 370" role="img" aria-label="'+esc(f.alt)+'"><ellipse class="fl-shadow" cx="340" cy="418" rx="285" ry="22" fill="url(#shadowGrad)"/>'+out+"</svg>";
+  }
+  var show=document.getElementById("flavours"),showTabs=document.getElementById("showTabs"),
+      STEP=1.2,HOLD=0.45,showAt=-1,panels=[];  /* STEP: screens of scrolling per flavour, HOLD: how much of it stands still */
+  FLAVOURS.forEach(function(f,i){
+    var p=document.createElement("article"),two=function(n){return (n<10?"0":"")+n};
+    p.className="show-panel";p.style.background=f.color||"";p.style.color=f.ink||"";
+    p.innerHTML='<p class="j-word anton" aria-hidden="true">'+esc(f.word||f.name)+'</p><div class="show-text"><div class="no">Flavour '+two(i+1)+" / "+two(FLAVOURS.length)+
+      '</div><h2 class="anton">'+esc(f.name).replace(/ /g,"<br>")+"</h2><p>"+esc(f.text)+'</p></div><div class="show-art">'+flavourArt(f)+
+      '</div><button type="button" class="show-btn"><span style="color:'+esc(f.color||"")+'"></span></button>';
+    p.querySelector(".show-btn").addEventListener("click",function(){
+      sel.flavour=i;render();
+      (window.innerWidth<=860&&(win.prelaunch||!win.open)?document.querySelector(".box"):document.getElementById("menu")).scrollIntoView({behavior:reduced?"auto":"smooth"});
+    });
+    document.getElementById("showPanels").appendChild(p);
+    var t=document.createElement("button");
+    t.type="button";t.setAttribute("aria-label","Show "+f.name);t.innerHTML=flavourArt(f).replace(/ role="img" aria-label="[^"]*"/,' aria-hidden="true"').replace(/ alt="[^"]*"/,' alt=""');
+    t.addEventListener("click",function(){showGo(i)});
+    showTabs.appendChild(t);
+    panels.push({el:p,tab:t,word:p.querySelector(".j-word"),shadow:p.querySelector(".fl-shadow"),
+      parts:Array.prototype.map.call(p.querySelectorAll(".fl-part"),function(g){return {el:g,dust:!!g.dataset.dust,pivot:{x:340,y:+g.dataset.y}}})});
+  });
+  document.documentElement.style.setProperty("--after-band",FLAVOURS[0].color||"");
+  if(reduced)show.classList.add("still");
+  else show.style.height=(1+(panels.length-1)*STEP+HOLD*0.6)*100+"svh";
+  function showGo(i){
+    i=Math.max(0,Math.min(panels.length-1,i));
+    window.scrollTo({top:show.offsetTop+(i*STEP+(i?0.06:0))*window.innerHeight,behavior:"smooth"});
+  }
+  /* a sideways swipe goes to the next flavour too */
+  var swipe=null;
+  show.addEventListener("touchstart",function(e){swipe=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+  show.addEventListener("touchend",function(e){
+    if(!swipe||reduced)return;
+    var dx=e.changedTouches[0].clientX-swipe[0],dy=e.changedTouches[0].clientY-swipe[1];swipe=null;
+    if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)showGo(showAt+(dx<0?1:-1));
+  },{passive:true});
+  function updateShow(y,vh){
+    if(reduced)return;
+    var q=(y-show.offsetTop)/vh,n=panels.length;
+    if(q<-1.1||q>n*STEP+1)return;             /* nowhere near the screen */
+    var pos=0,k;
+    for(k=1;k<n;k++)pos+=smooth((q-((k-1)*STEP+HOLD))/(STEP-HOLD));
+    var now=Math.round(pos),upp=370/Math.max(1,panels[0].el.querySelector(".show-art").clientHeight);
+    panels.forEach(function(p,i){
+      var off=i-pos,seen=Math.abs(off)<1;
+      p.el.style.visibility=seen?"visible":"hidden";
+      if(!seen)return;
+      p.el.style.transform="translateX("+(off*100).toFixed(2)+"%)";
+      p.word.style.translate=(off*45).toFixed(1)+"vw 0";
+      /* the layers land one after the other, the last one as the screen comes to rest */
+      var end=i?i*STEP+0.04:0,start=end-(i?0.56:0.6),all=clamp01((q-start)/(end-start)),m=p.parts.length,each=0.4;
+      p.parts.forEach(function(a,j){
+        var t=clamp01((all-j*(1-each)/Math.max(1,m-1))/each);
+        if(a.dust){
+          a.el.setAttribute("opacity",smooth(t*1.4).toFixed(3));
+          a.el.setAttribute("transform","translate(0 "+(-46*(1-easeOutCubic(t))).toFixed(1)+")");
+        }else dropLayer(a.el,a.pivot,t,j%2?-1:1,vh,upp);
+      });
+      if(p.shadow)p.shadow.setAttribute("opacity",(0.25+0.6*smooth(all*2)).toFixed(3));
+    });
+    if(now!==showAt){
+      showAt=now;
+      panels.forEach(function(p,i){
+        p.el.inert=i!==now;p.tab.setAttribute("aria-current",i===now?"true":"false");
+      });
+      showTabs.style.color=FLAVOURS[now].ink||"";
+    }
+  }
   function onScroll(){
     if(smoothing)return;smoothing=true;
     requestAnimationFrame(tick);
@@ -668,8 +762,9 @@
     var b=document.createElement("button");
     b.className="flav"+(i===0?" on":"");
     b.setAttribute("aria-pressed",i===0?"true":"false");
-    b.innerHTML='<img src="'+f.img+'" alt="'+f.alt+'"><div class="in"><b>'+f.name+'</b>'+
-      '<p>'+f.text+'</p>'+(f.allergens?'<p class="allergens">Contains: '+f.allergens+'</p>':'')+
+    /* the description is on the flavour's own screen above, so it isn't repeated here */
+    b.innerHTML='<span class="pic" style="background:'+esc(f.color||"")+'">'+flavourArt(f)+'</span><div class="in"><b>'+f.name+'</b>'+
+      (f.allergens?'<p class="allergens">Contains: '+f.allergens+'</p>':'')+
       '<div class="row"><span class="tag">'+f.tag+'</span>'+
       (showPrices?'<span class="price">'+money(f.price)+'</span>':'')+'</div></div>';
     b.addEventListener("click",function(){sel.flavour=i;render()});
@@ -827,6 +922,9 @@
     }else if(mode==="sheet"&&!form.hidden&&dayLabel.dataset.day!==win.collect){setDay()}
     var tn=document.getElementById("orderTest");if(tn)tn.hidden=!win.testing;
     prelaunch(!!win.prelaunch);
+    panels.forEach(function(p,i){
+      p.el.querySelector(".show-btn span").textContent=win.prelaunch?"Be first to order \u2193":"Choose "+FLAVOURS[i].name+" \u2193";
+    });
   }
 
   /* ---------- order straight to a Google Sheet (order.mode "sheet") ---------- */
